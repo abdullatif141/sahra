@@ -1,0 +1,24 @@
+    const FIREBASE_CONFIG = {
+  apiKey: '',
+  databaseURL: '',
+  projectId: ''
+};
+
+function hasFirebase(){
+  return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http'));
+}
+function roomUrl(code){
+  const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+  const auth = FIREBASE_CONFIG.apiKey ? `?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}` : '';
+  return `${base}/sahra_rooms/${encodeURIComponent(code)}.json${auth}`;
+}
+async function syncRoomPush(state, lastRemoteRef){
+  if (!state.roomCode || !hasFirebase()) return;
+  state.rev = Date.now();
+  lastRemoteRef.current = state.rev;
+  await fetch(roomUrl(state.roomCode), {
+    method: 'PUT',
+    headers: { 'Content-Type':'application/json' },
+    body: JSON.stringify(state)
+  });
+}
