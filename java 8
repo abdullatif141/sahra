@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "sahra_rooms": {
+      "$roomId": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}
