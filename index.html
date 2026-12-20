@@ -76,10 +76,6 @@
       box-shadow:0 6px 0 rgba(0,0,0,.45); transition:transform .14s ease;
     }
     .poster-card:hover { transform:translateY(-2px); }
-    .room-tag {
-      position:absolute; top:-10px; right:16px; background:#14151c; color:#fff;
-      border:2px solid #0b0b0e; border-radius:999px; padding:3px 12px; font-size:.78rem; font-weight:900;
-    }
     .art-box {
       width:86px; height:86px; flex:0 0 86px; border-radius:18px;
       background:rgba(255,255,255,.78); border:2px solid #0b0b0e;
@@ -205,12 +201,12 @@
 
     const POSTERS = [
       { id:'support', bg:'#f7dfc4', icon:'☕', title:'ادعمنا', desc:'بدعمك لأنك كفو تستاهل، الألعاب مجانية ودعمك يخليها تكبر.', tags:['دعم','مجاني'], action:'support' },
-      { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد. أكشفوه قبل يعرفها.', tags:['3 لاعبين وأكثر','تمرير / غرف'], room:true },
-      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة.', tags:['3-12 لاعب','تصويت'], room:true },
-      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'توزيع أدوار سري بالأسماء لكل لاعب لحاله.', tags:['4-16 لاعب','أدوار'], room:true },
+      { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد. أكشفوه قبل يعرفها.', tags:['3 لاعبين وأكثر','تمرير / غرف'] },
+      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة.', tags:['3-12 لاعب','تصويت'] },
+      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'توزيع أدوار سري بالأسماء لكل لاعب لحاله.', tags:['4-16 لاعب','أدوار'] },
       { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'] },
       { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'شبكة حروف لفريقين مع فئات وأسئلة.', tags:['فرق أو فردي','فئات'] },
-      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق.', tags:['أ vs ب','سرعة'], room:true },
+      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق.', tags:['أ vs ب','سرعة'] },
       { id:'fast5', bg:'#86efac', icon:'⚡', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة قبل يخلص الوقت.', tags:['مؤقت','سرعة'] },
       { id:'qa', bg:'#fca5a5', icon:'❓', title:'سين جيم', desc:'أسئلة منوعة في الثقافة والتاريخ والعلوم.', tags:['نقاط','فئات'] },
       { id:'headsup', bg:'#f5d0fe', icon:'📱', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tags:['شاشة/جوال','مؤقت'] }
@@ -412,7 +408,6 @@
         <div class="lobby-stack">
           ${POSTERS.map(p=>`
             <button class="poster-card" data-id="${p.id}" data-action="${p.action||''}" style="background:${p.bg}">
-              ${p.room ? `<span class="room-tag">غرفتك ${state.roomCode}</span>` : ''}
               <div class="art-box">${p.icon}</div>
               <div class="card-body">
                 <h2 class="card-title">${p.title}</h2>
