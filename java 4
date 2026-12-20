@@ -1,0 +1,7 @@
+const BUZZ_KEY = 'sahra_feud_buzz';
+const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
+
+function publishBuzz(payload){
+  try { localStorage.setItem(BUZZ_KEY, JSON.stringify(payload)); } catch {}
+  buzzChannel?.postMessage(payload);
+}
