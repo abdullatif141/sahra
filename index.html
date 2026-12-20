@@ -366,7 +366,7 @@
       bar.innerHTML = `
         <button id="backHome">← الرئيسية</button>
         <div class="game-topbar-title">${GAME_TITLES[state.tab] || 'لعبة'}</div>
-        <span class="pill">غرفتك ${state.roomCode}</span>
+        <span></span>
       `;
       app.prepend(bar);
       bar.querySelector('#backHome').onclick = ()=>{ state.tab='home'; syncRoomPush(); render(); };
