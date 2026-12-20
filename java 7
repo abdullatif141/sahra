@@ -1,0 +1,8 @@
+function newSpyRound(state, topics){
+  state.spyIdx = Math.floor(Math.random() * topics.length);
+  state.spyOut = Math.floor(Math.random() * state.players.length);
+  state.spyTurn = 0;
+  state.spyShown = false;
+  state.spyDone = false;
+  state.spyRevealAll = false;
+}
