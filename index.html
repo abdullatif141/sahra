@@ -51,12 +51,11 @@
     .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     input, select {
       background:var(--card2); color:var(--txt); border:1px solid var(--line);
-      border-radius:10px; padding:9px 12px; font-size:.9rem; min-width:130px;
+      border-radius:10px; padding:9px 12px; font-size:.9rem; max-width:100%; min-width:140px;
     }
     .box { background:var(--card2); border:1px dashed #394566; border-radius:12px; padding:14px; margin-top:12px; }
     .muted { color:var(--muted); font-size:.88rem; }
 
-    /* لوبي الصفحة الرئيسية */
     .lobby-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:14px; }
     .lobby-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
     .game-card {
@@ -68,6 +67,19 @@
     .game-title { font-size:1.12rem; font-weight:900; color:var(--gold); }
     .game-meta { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
     .play-chip { background:var(--gold); color:#090b10; padding:5px 10px; border-radius:8px; font-weight:900; font-size:.82rem; }
+
+    .pass-stage {
+      text-align:center; padding:26px 16px; border-radius:16px;
+      background:linear-gradient(180deg,#151c2f,#0b0f19);
+      border:1px solid rgba(45,226,230,.35); margin-top:12px;
+    }
+    .pass-name { font-size:2rem; font-weight:900; color:var(--gold); margin:6px 0; }
+    .secret-box {
+      margin:14px auto; max-width:520px; padding:18px; border-radius:14px;
+      background:#090d16; border:1px solid var(--line);
+    }
+    .secret-main { font-size:1.65rem; font-weight:900; color:var(--cyan); margin:6px 0; }
+    .secret-spy { font-size:1.45rem; font-weight:900; color:#ff9fb0; margin:6px 0; }
 
     .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:12px 0; }
     .cell { aspect-ratio:1; display:grid; place-items:center; font-size:1.25rem; font-weight:800; border-radius:12px; background:var(--card2); border:1px solid var(--line); }
@@ -118,14 +130,14 @@
 <body>
   <div class="wrap">
     <div class="support-bar">
-      <div><b>دعم سهرة</b> <span class="muted">— يعجبك الشغل؟ ادعم التطوير والسيرفرات</span></div>
+      <div><b>دعم سهرة</b> <span class="muted">— يعجبك الشغل؟ ادعم التطوير المستمر</span></div>
       <button class="support-btn" id="openSupport">ادعم سهرة</button>
     </div>
 
     <div class="top">
       <div class="brand">
         <h1>سهرة</h1>
-        <span class="badge">جلسة واحدة • جوال أو شاشة</span>
+        <span class="badge" id="roomBadge">وضع محلي • تمرير الجوال</span>
       </div>
       <div class="tabs" id="tabs">
         <button data-tab="home">الرئيسية</button>
@@ -134,10 +146,10 @@
         <button data-tab="fast5">سريعة (5ث)</button>
         <button data-tab="qa">سين جيم</button>
         <button data-tab="headsup">جوالك على راسك</button>
-        <button data-tab="intruder">الدخيل (3-12)</button>
-        <button data-tab="mafia">مافيا (4-16)</button>
-        <button data-tab="spy">برا السالفة (3-10)</button>
-        <button data-tab="likely">من تتوقع؟ (12)</button>
+        <button data-tab="intruder">الدخيل</button>
+        <button data-tab="mafia">مافيا</button>
+        <button data-tab="spy">برا السالفة</button>
+        <button data-tab="likely">من تتوقع؟</button>
       </div>
     </div>
 
@@ -148,7 +160,7 @@
         <button data-view="mobile" id="vMobile">جوال</button>
         <button data-view="tv" id="vTv">شاشة / تلفزيون</button>
       </div>
-      <span class="muted">الكل يشتغل بجوال واحد أو على شاشة الجلسة</span>
+      <span class="muted" id="syncStatus">مزامنة الغرف جاهزة عند إضافة Firebase</span>
     </div>
 
     <div class="panel" id="app"></div>
@@ -160,7 +172,7 @@
         <h3 style="margin:0;color:var(--gold)">ادعم سهرة</h3>
         <button id="closeSupport">إغلاق</button>
       </div>
-      <p class="muted">الدعم حالياً اختياري بدون ربط خارجي؛ تقدر تضيف رابط PayPal أو بوابة دفع لاحقاً من داخل الكود.</p>
+      <p class="muted">نسخة مجانية على GitHub Pages؛ تقدر تنسخ ملخص الدعم أو تربط بوابة دفع لاحقاً.</p>
       <div class="row" style="margin:10px 0">
         <button class="amt" data-amt="10">10</button>
         <button class="amt" data-amt="25">25</button>
@@ -175,16 +187,23 @@
   </div>
 
   <script>
+    // ضع إعدادات Firebase Realtime Database هنا لتفعيل اللعب بين الجوالات أونلاين
+    const FIREBASE_CONFIG = {
+      apiKey: '',
+      databaseURL: '',
+      projectId: ''
+    };
+
     const GAMES = [
+      { id:'spy', title:'برا السالفة', desc:'أونلاين أو تمرير؛ الكل يشوف السالفة واللي برا يشوف الموضوع فقط.', tag:'غرف / تمرير' },
+      { id:'intruder', title:'الدخيل', desc:'الدخيل يأخذ تلميحاً مختلفاً عن الباقين.', tag:'3-12 لاعب' },
+      { id:'mafia', title:'مافيا', desc:'توزيع أدوار بالأسماء؛ كل لاعب يشوف دوره لحاله.', tag:'4-16 لاعب' },
+      { id:'likely', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tag:'أسماء الجلسة' },
       { id:'letters', title:'حروف', desc:'شبكة حروف لفريقين مع فئات وأسئلة سريعة.', tag:'فريقين' },
       { id:'feud', title:'فاميلي فيود', desc:'تخمين الإجابات الأعلى مع جرس أسرع فريق.', tag:'أ vs ب' },
       { id:'fast5', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة تحت مؤقت 5 ثوانٍ.', tag:'مؤقت' },
       { id:'qa', title:'سين جيم', desc:'أسئلة منوعة في الثقافة والتاريخ والعلوم.', tag:'نقاط' },
-      { id:'headsup', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tag:'شاشة/جوال' },
-      { id:'intruder', title:'الدخيل', desc:'اكتشف اللاعب اللي معه تلميح مختلف.', tag:'3-12 لاعب' },
-      { id:'mafia', title:'مافيا', desc:'توزيع أدوار سري للنقاش والتصويت.', tag:'4-16 لاعب' },
-      { id:'spy', title:'برا السالفة', desc:'اعرف مين ما يعرف المكان الحقيقي.', tag:'3-10 لاعب' },
-      { id:'likely', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tag:'حتى 12' }
+      { id:'headsup', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tag:'شاشة/جوال' }
     ];
 
     const LETTERS = ['أ','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن'];
@@ -192,6 +211,26 @@
       'كرة القدم': { 'م': { q:'نادي سعودي لقبّه الزعيم؟', a:'الهلال' }, 'ب': { q:'نادي إسباني ملعبه كامب نو؟', a:'برشلونة' } },
       'عامة': { 'س': { q:'عاصمة السعودية؟', a:'الرياض' }, 'ق': { q:'أكبر قارة مساحة؟', a:'آسيا' } }
     };
+
+    const SPY_TOPICS = [
+      { topic:'في البيت', word:'استشوار' },
+      { topic:'في البيت', word:'ريموت التلفزيون' },
+      { topic:'حيوان', word:'نمر' },
+      { topic:'حيوان', word:'بطريق' },
+      { topic:'في السيارة', word:'طفاية حريق' },
+      { topic:'إلكترونيات', word:'سماعة بلوتوث' },
+      { topic:'في المطبخ', word:'خلاط كهربائي' },
+      { topic:'أكل وشرب', word:'شاي بالنعناع' },
+      { topic:'في البر', word:'منقل فحم' },
+      { topic:'رياضة', word:'بطاقة حمراء' }
+    ];
+
+    const INTRUDER_TOPICS = [
+      { topic:'سفر ومطارات', word:'المطار', hint:'سفر وشنط وبوابات' },
+      { topic:'ملاعب', word:'الملعب', hint:'جمهور وصفارة وعشب' },
+      { topic:'صحة', word:'المستشفى', hint:'طوارئ ومواعيد وأدوية' },
+      { topic:'جلسات', word:'المقهى', hint:'قهوة وحلى وسوالف' }
+    ];
 
     const FEUD_QS = [
       { q:'شيء تنساه دايم قبل تطلع من البيت؟', items:[['الجوال',38],['المفاتيح',27],['المحفظة',16],['الشاحن',11],['النظارة',8]] },
@@ -214,40 +253,132 @@
       'رياضة': ['ركلة جزاء','بطاقة حمراء','تسلل','هاتريك','رمية تماس'],
       'أكل': ['كبسة','منسف','سوشي','كنافة','مقلوبة']
     };
-    const INTRUDER_TOPICS = [
-      { word:'المطار', hint:'سفر وشنط وبوابات' },
-      { word:'الملعب', hint:'جمهور وصفارة وعشب' },
-      { word:'المستشفى', hint:'طوارئ ومواعيد وأدوية' },
-      { word:'المقهى', hint:'قهوة وحلى وسوالف' }
-    ];
 
-    const KEY = 'sahra_v7_state';
+    const KEY = 'sahra_v10_state';
+    const LEGACY_KEYS = ['sahra_v9_state','sahra_v8_state','sahra_v7_state','sahra_v6_state'];
     const BUZZ_KEY = 'sahra_feud_buzz';
     const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
     let qBank = FALLBACK_BANK;
+    let roomPoll = null;
+    let lastRemoteRev = 0;
 
     let fastTimer = null, fastLeft = 5;
-    let headsTimer = null, headsLeft = 45, headsTimerActive = true;
-    let feudTimer = null, feudLeft = 30, feudTimerActive = true;
+    let headsTimer = null, headsLeft = 45;
+    let feudTimer = null, feudLeft = 30;
     let intruderTimer = null, intruderLeft = 90;
 
-    function load(){
-      try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch {}
+    function defaultState(){
       return {
-        view:'auto', tab:'home', category:'عامة', selected:0, scoreR:0, scoreG:0,
+        view:'auto', tab:'home',
+        roomCode:'', myName:'عبداللطيف', roomPlayers:[], rev:0,
+        players: ['أحمد','خالد','ناصر','فهد'],
+        teamAName: 'فريق أ', teamBName: 'فريق ب',
+        category:'عامة', selected:0, scoreR:0, scoreG:0,
         grid: LETTERS.map((ch,i)=>({ch,owner:0,idx:i})), revealed:false,
         feudIdx:0, feudRev:[], feudStrikes:0, feudScoreA:0, feudScoreB:0, feudBuzzer:null,
         fastIdx:0,
         qaIdx:0, qaShow:false, qaA:0, qaB:0,
         headsDeck:'أفلام ومسلسلات', headsIdx:0, headsScore:0, headsShow:false,
-        intruderCount:6, intruderIdx:0, intruderSpy:0, intruderReveal:false,
-        mafiaCount:8, mafiaRoles:[], mafiaHide:true,
-        spyCount:6, spyPlace:'', spyIdx:-1, spyHide:true,
-        likelyNames:'أحمد,خالد,ناصر,فهد,عبدالله,سعود', likelyIdx:0, likelyVotes:{}
+        intruderIdx:0, intruderSpy:0, intruderTurn:0, intruderShown:false, intruderDone:false, intruderRevealAll:false,
+        mafiaRoles:[], mafiaTurn:0, mafiaShown:false, mafiaDone:false, mafiaRevealAll:false,
+        spyIdx:0, spyOut:0, spyTurn:0, spyShown:false, spyDone:false, spyRevealAll:false,
+        likelyIdx:0, likelyVotes:{}
       };
     }
+
+    function load(){
+      const base = defaultState();
+      for (const k of [KEY, ...LEGACY_KEYS]) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              const merged = { ...base, ...parsed, tab: 'home' };
+              if (!Array.isArray(merged.players) || merged.players.length < 2) merged.players = base.players;
+              return merged;
+            }
+          }
+        } catch {}
+      }
+      return base;
+    }
     function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+
+    function hasFirebase(){
+      return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http'));
+    }
+    function roomUrl(code){
+      const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+      const auth = FIREBASE_CONFIG.apiKey ? `?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}` : '';
+      return `${base}/sahra_rooms/${encodeURIComponent(code)}.json${auth}`;
+    }
+
+    async function syncRoomPush(){
+      save();
+      updateRoomUi();
+      if (!state.roomCode || !hasFirebase()) return;
+      state.rev = Date.now();
+      lastRemoteRev = state.rev;
+      try {
+        await fetch(roomUrl(state.roomCode), {
+          method: 'PUT',
+          headers: { 'Content-Type':'application/json' },
+          body: JSON.stringify({
+            rev: state.rev,
+            tab: state.tab,
+            players: state.players,
+            roomPlayers: state.roomPlayers,
+            spyIdx: state.spyIdx, spyOut: state.spyOut, spyTurn: state.spyTurn, spyDone: state.spyDone, spyRevealAll: state.spyRevealAll,
+            intruderIdx: state.intruderIdx, intruderSpy: state.intruderSpy, intruderTurn: state.intruderTurn, intruderDone: state.intruderDone, intruderRevealAll: state.intruderRevealAll,
+            mafiaRoles: state.mafiaRoles, mafiaTurn: state.mafiaTurn, mafiaDone: state.mafiaDone, mafiaRevealAll: state.mafiaRevealAll,
+            feudIdx: state.feudIdx, feudRev: state.feudRev, feudStrikes: state.feudStrikes, feudScoreA: state.feudScoreA, feudScoreB: state.feudScoreB, feudBuzzer: state.feudBuzzer,
+            likelyIdx: state.likelyIdx, likelyVotes: state.likelyVotes
+          })
+        });
+      } catch {}
+    }
+
+    function startRoomPolling(){
+      clearInterval(roomPoll);
+      if (!state.roomCode || !hasFirebase()) return;
+      roomPoll = setInterval(async ()=>{
+        try {
+          const res = await fetch(roomUrl(state.roomCode));
+          if (!res.ok) return;
+          const remote = await res.json();
+          if (!remote || !remote.rev || remote.rev <= lastRemoteRev) return;
+          lastRemoteRev = remote.rev;
+          Object.assign(state, remote);
+          if (Array.isArray(remote.roomPlayers) && remote.roomPlayers.length >= 2) {
+            state.players = remote.roomPlayers;
+          }
+          save();
+          render();
+        } catch {}
+      }, 1500);
+    }
+
+    function updateRoomUi(){
+      const badge = document.getElementById('roomBadge');
+      const status = document.getElementById('syncStatus');
+      if (state.roomCode && hasFirebase()) {
+        badge.textContent = `غرفة: ${state.roomCode}`;
+        status.textContent = `متصل بالغرفة ${state.roomCode} (${state.myName || 'لاعب'})`;
+      } else if (state.roomCode) {
+        badge.textContent = `غرفة محلية: ${state.roomCode}`;
+        status.textContent = 'أضف FIREBASE_CONFIG لتفعيل الربط بين الجوالات';
+      } else {
+        badge.textContent = 'وضع محلي • تمرير الجوال';
+        status.textContent = hasFirebase() ? 'جاهز لإنشاء أو دخول غرفة' : 'مزامنة الغرف جاهزة عند إضافة Firebase';
+      }
+    }
+
+    function parsePlayersInput(val){
+      const arr = String(val || '').split(',').map(s=>s.trim()).filter(Boolean).slice(0,16);
+      return arr.length >= 2 ? arr : ['لاعب 1','لاعب 2','لاعب 3','لاعب 4'];
+    }
 
     function applyViewMode(){
       const v = state.view || 'auto';
@@ -267,6 +398,7 @@
       save();
       try { localStorage.setItem(BUZZ_KEY, JSON.stringify(payload)); } catch {}
       channel?.postMessage(payload);
+      syncRoomPush();
     }
     function handleIncomingBuzz(payload){
       if (!payload) return;
@@ -333,7 +465,7 @@
     };
 
     document.querySelectorAll('#tabs button').forEach(b=>{
-      b.onclick = ()=>{ state.tab = b.dataset.tab; save(); render(); };
+      b.onclick = ()=>{ state.tab = b.dataset.tab; syncRoomPush(); render(); };
     });
 
     function stopAllTimers(){
@@ -347,28 +479,99 @@
       bar.style.marginBottom = '12px';
       bar.innerHTML = `<button id="backHomeBtn">← الرئيسية (اختيار الألعاب)</button>`;
       app.prepend(bar);
-      bar.querySelector('#backHomeBtn').onclick = ()=>{ state.tab = 'home'; save(); render(); };
+      bar.querySelector('#backHomeBtn').onclick = ()=>{ state.tab = 'home'; syncRoomPush(); render(); };
+    }
+
+    function roomBarHtml(){
+      return `
+        <div class="box" style="margin-top:0;margin-bottom:12px">
+          <div class="row">
+            <input id="myNameInp" value="${state.myName || ''}" placeholder="اسمك في الغرفة" style="width:150px;min-width:0" />
+            <input id="roomCodeInp" value="${state.roomCode || ''}" placeholder="كود الغرفة (مثال SAHR)" style="width:170px;min-width:0;text-transform:uppercase" />
+            <button id="createRoomBtn">إنشاء غرفة</button>
+            <button id="joinRoomBtn">دخول الغرفة</button>
+            <button id="leaveRoomBtn">خروج</button>
+          </div>
+        </div>`;
+    }
+
+    function bindRoomBar(){
+      const nameEl = document.getElementById('myNameInp');
+      const codeEl = document.getElementById('roomCodeInp');
+      if (!nameEl || !codeEl) return;
+      document.getElementById('createRoomBtn').onclick = async ()=>{
+        state.myName = (nameEl.value || 'مضيف').trim();
+        const code = (codeEl.value || '').trim().toUpperCase() || Math.random().toString(36).slice(2,6).toUpperCase();
+        state.roomCode = code;
+        state.roomPlayers = Array.from(new Set([state.myName, ...state.players]));
+        state.players = state.roomPlayers.slice(0,16);
+        startRoomPolling();
+        await syncRoomPush();
+        render();
+      };
+      document.getElementById('joinRoomBtn').onclick = async ()=>{
+        state.myName = (nameEl.value || 'لاعب').trim();
+        const code = (codeEl.value || '').trim().toUpperCase();
+        if (!code) return;
+        state.roomCode = code;
+        state.roomPlayers = Array.from(new Set([...(state.roomPlayers||[]), ...state.players, state.myName]));
+        state.players = state.roomPlayers.slice(0,16);
+        startRoomPolling();
+        await syncRoomPush();
+        render();
+      };
+      document.getElementById('leaveRoomBtn').onclick = ()=>{
+        state.roomCode = '';
+        clearInterval(roomPoll);
+        save();
+        updateRoomUi();
+        render();
+      };
+    }
+
+    function playersBarHtml(idPrefix='pInp'){
+      return `
+        <div class="box" style="margin-top:0;margin-bottom:12px">
+          <div class="row">
+            <label class="muted">أسماء اللاعبين (مفصولة بفاصلة):</label>
+            <input id="${idPrefix}" value="${state.players.join(', ')}" style="flex:1;min-width:200px" />
+            <button id="${idPrefix}Save">حفظ الأسماء</button>
+          </div>
+        </div>`;
+    }
+
+    function bindPlayersBar(idPrefix, onSave){
+      document.getElementById(idPrefix+'Save').onclick = ()=>{
+        state.players = parsePlayersInput(document.getElementById(idPrefix).value);
+        state.roomPlayers = [...state.players];
+        onSave?.();
+        syncRoomPush();
+        render();
+      };
     }
 
     function render(){
       stopAllTimers();
       applyViewMode();
+      updateRoomUi();
       document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===state.tab));
       const app = document.getElementById('app');
-      const map = { home:renderHome, letters:renderLetters, feud:renderFeud, fast5:renderFast5, qa:renderQA, headsup:renderHeadsUp, intruder:renderIntruder, mafia:renderMafia, spy:renderSpy, likely:renderLikely };
+      const map = { home:renderHome, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia, likely:renderLikely, letters:renderLetters, feud:renderFeud, fast5:renderFast5, qa:renderQA, headsup:renderHeadsUp };
       (map[state.tab] || renderHome)(app);
       backBar(app);
     }
 
     function renderHome(app){
       app.innerHTML = `
+        ${roomBarHtml()}
         <div class="lobby-head">
           <div>
             <h2 style="margin:0;color:var(--gold)">اختر اللعبة</h2>
-            <div class="muted">9 ألعاب جماعية جاهزة للجلسة — اضغط أي بطاقة للدخول</div>
+            <div class="muted">اللاعبون الحاليون (${state.players.length}): ${state.players.join('، ')}</div>
           </div>
-          <button id="quickFeud">جرس فاميلي فيود</button>
+          <button id="quickSpy">ابدأ برا السالفة</button>
         </div>
+        ${playersBarHtml('homePlayers')}
         <div class="lobby-grid">
           ${GAMES.map(g=>`
             <button class="game-card" data-go="${g.id}">
@@ -383,10 +586,238 @@
             </button>
           `).join('')}
         </div>`;
+      bindRoomBar();
+      bindPlayersBar('homePlayers');
       app.querySelectorAll('.game-card').forEach(c=>{
-        c.onclick = ()=>{ state.tab = c.dataset.go; save(); render(); };
+        c.onclick = ()=>{ state.tab = c.dataset.go; syncRoomPush(); render(); };
       });
-      document.getElementById('quickFeud').onclick = ()=>{ state.tab = 'feud'; save(); render(); };
+      document.getElementById('quickSpy').onclick = ()=>{ state.tab = 'spy'; syncRoomPush(); render(); };
+    }
+
+    function newSpyRound(){
+      state.spyIdx = Math.floor(Math.random() * SPY_TOPICS.length);
+      state.spyOut = Math.floor(Math.random() * state.players.length);
+      state.spyTurn = 0;
+      state.spyShown = false;
+      state.spyDone = false;
+      state.spyRevealAll = false;
+    }
+
+    function renderSpy(app){
+      if (state.spyOut >= state.players.length) newSpyRound();
+      const item = SPY_TOPICS[state.spyIdx % SPY_TOPICS.length];
+      const currentName = state.players[state.spyTurn] || 'لاعب';
+      const isOut = state.spyTurn === state.spyOut;
+
+      app.innerHTML = `
+        ${playersBarHtml('spyPlayers')}
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <button id="sNew">جولة جديدة</button>
+            <button id="sRevAll">${state.spyRevealAll?'إخفاء النتيجة':'كشف من برا السالفة'}</button>
+          </div>
+          <span class="pill">الدور: ${Math.min(state.spyTurn+1, state.players.length)} / ${state.players.length}</span>
+        </div>
+
+        <div class="pass-stage">
+          ${state.spyDone ? `
+            <div class="muted">الكل شاف دوره — ابدأوا النقاش!</div>
+            <div class="pass-name">انتهى التمرير</div>
+            <div class="secret-box">
+              <div class="muted">الموضوع: <b>${item.topic}</b></div>
+              <div class="secret-main">السالفة: ${item.word}</div>
+              ${state.spyRevealAll ? `<div class="secret-spy">اللي كان برا السالفة: ${state.players[state.spyOut]}</div>` : ''}
+            </div>
+            <button id="sAgain" style="background:var(--gold);color:#090b10">جولة جديدة</button>
+          ` : `
+            <div class="muted">مرّر الجوال إلى</div>
+            <div class="pass-name">${currentName}</div>
+            ${!state.spyShown ? `
+              <div class="muted">خل الباقين يبعدون نظرهم ثم اضغط كشف</div>
+              <div style="margin-top:14px">
+                <button id="sShow" style="background:var(--gold);color:#090b10;padding:12px 22px">اكشف دوري يا ${currentName}</button>
+              </div>
+            ` : `
+              <div class="secret-box">
+                ${isOut ? `
+                  <div class="secret-spy">أنت برا السالفة</div>
+                  <div class="muted" style="margin-top:6px">الشيء اللي يتكلمون عنه: <b style="color:#fff">${item.topic}</b></div>
+                ` : `
+                  <div class="muted">أنت جوا السالفة</div>
+                  <div class="secret-main">${item.word}</div>
+                  <div class="muted">الموضوع: ${item.topic}</div>
+                `}
+              </div>
+              <button id="sNext" style="padding:12px 22px">${state.spyTurn + 1 < state.players.length ? 'إخفاء وتسليم للي بعده' : 'إنهاء التمرير'}</button>
+            `}
+          `}
+        </div>`;
+
+      bindPlayersBar('spyPlayers', newSpyRound);
+      document.getElementById('sNew')?.addEventListener('click', ()=>{ newSpyRound(); syncRoomPush(); render(); });
+      document.getElementById('sAgain')?.addEventListener('click', ()=>{ newSpyRound(); syncRoomPush(); render(); });
+      document.getElementById('sRevAll')?.addEventListener('click', ()=>{ state.spyRevealAll = !state.spyRevealAll; syncRoomPush(); render(); });
+      document.getElementById('sShow')?.addEventListener('click', ()=>{ state.spyShown = true; save(); render(); });
+      document.getElementById('sNext')?.addEventListener('click', ()=>{
+        state.spyShown = false;
+        if (state.spyTurn + 1 < state.players.length) state.spyTurn++;
+        else state.spyDone = true;
+        syncRoomPush(); render();
+      });
+    }
+
+    function newIntruderRound(){
+      state.intruderIdx = Math.floor(Math.random() * INTRUDER_TOPICS.length);
+      state.intruderSpy = Math.floor(Math.random() * state.players.length);
+      state.intruderTurn = 0;
+      state.intruderShown = false;
+      state.intruderDone = false;
+      state.intruderRevealAll = false;
+      clearInterval(intruderTimer);
+      intruderLeft = 90;
+    }
+
+    function renderIntruder(app){
+      if (state.intruderSpy >= state.players.length) newIntruderRound();
+      const topic = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length];
+      const currentName = state.players[state.intruderTurn] || 'لاعب';
+      const isSpy = state.intruderTurn === state.intruderSpy;
+
+      app.innerHTML = `
+        ${playersBarHtml('intPlayers')}
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <button id="iNew">جولة جديدة</button>
+            <button id="iRev">${state.intruderRevealAll?'إخفاء الدخيل':'كشف الدخيل'}</button>
+            <button id="iTimer">مؤقت نقاش (90ث)</button>
+          </div>
+          <span class="pill">الوقت: <b class="timer-num" id="iT">${intruderLeft}</b>ث</span>
+        </div>
+
+        <div class="pass-stage">
+          ${state.intruderDone ? `
+            <div class="pass-name">انتهى التمرير — ابدأوا النقاش</div>
+            <div class="secret-box">
+              <div class="secret-main">السالفة: ${topic.word}</div>
+              ${state.intruderRevealAll ? `<div class="secret-spy">الدخيل: ${state.players[state.intruderSpy]}</div>` : ''}
+            </div>
+            <button id="iAgain" style="background:var(--gold);color:#090b10">جولة جديدة</button>
+          ` : `
+            <div class="muted">مرّر الجوال إلى</div>
+            <div class="pass-name">${currentName}</div>
+            ${!state.intruderShown ? `
+              <button id="iShow" style="background:var(--gold);color:#090b10;padding:12px 22px">اكشف دوري يا ${currentName}</button>
+            ` : `
+              <div class="secret-box">
+                ${isSpy ? `
+                  <div class="secret-spy">أنت الدخيل</div>
+                  <div class="muted" style="margin-top:6px">تلميحك: <b style="color:#fff">${topic.hint}</b></div>
+                ` : `
+                  <div class="secret-main">السالفة: ${topic.word}</div>
+                  <div class="muted">الموضوع: ${topic.topic}</div>
+                `}
+              </div>
+              <button id="iNext" style="padding:12px 22px">${state.intruderTurn + 1 < state.players.length ? 'إخفاء وتسليم للي بعده' : 'إنهاء التمرير'}</button>
+            `}
+          `}
+        </div>`;
+
+      bindPlayersBar('intPlayers', newIntruderRound);
+      applyTimerStyle(document.getElementById('iT'), intruderLeft);
+      document.getElementById('iNew')?.addEventListener('click', ()=>{ newIntruderRound(); syncRoomPush(); render(); });
+      document.getElementById('iAgain')?.addEventListener('click', ()=>{ newIntruderRound(); syncRoomPush(); render(); });
+      document.getElementById('iRev')?.addEventListener('click', ()=>{ state.intruderRevealAll = !state.intruderRevealAll; syncRoomPush(); render(); });
+      document.getElementById('iShow')?.addEventListener('click', ()=>{ state.intruderShown = true; save(); render(); });
+      document.getElementById('iNext')?.addEventListener('click', ()=>{
+        state.intruderShown = false;
+        if (state.intruderTurn + 1 < state.players.length) state.intruderTurn++;
+        else state.intruderDone = true;
+        syncRoomPush(); render();
+      });
+      document.getElementById('iTimer')?.addEventListener('click', ()=>{
+        clearInterval(intruderTimer); intruderLeft = 90;
+        const el = document.getElementById('iT'); applyTimerStyle(el, intruderLeft);
+        intruderTimer = setInterval(()=>{
+          intruderLeft--; if(el){el.textContent = intruderLeft; applyTimerStyle(el, intruderLeft);}
+          if(intruderLeft <= 0){ clearInterval(intruderTimer); beep(260,350); }
+        }, 1000);
+      });
+    }
+
+    function dealMafia(){
+      const n = state.players.length;
+      const m = Math.max(1, Math.floor(n/4));
+      const special = n >= 6 ? ['طبيب','محقق'] : ['محقق'];
+      state.mafiaRoles = [...Array(m).fill('مافيا'), ...special, ...Array(Math.max(0, n - m - special.length)).fill('مواطن')].sort(()=>Math.random()-.5);
+      state.mafiaTurn = 0;
+      state.mafiaShown = false;
+      state.mafiaDone = false;
+      state.mafiaRevealAll = false;
+    }
+
+    function renderMafia(app){
+      if (state.mafiaRoles.length !== state.players.length) dealMafia();
+      const currentName = state.players[state.mafiaTurn] || 'لاعب';
+      const role = state.mafiaRoles[state.mafiaTurn] || 'مواطن';
+
+      app.innerHTML = `
+        ${playersBarHtml('mafPlayers')}
+        <div class="row">
+          <button id="mDeal">إعادة توزيع الأدوار</button>
+          <button id="mRev">${state.mafiaRevealAll?'إخفاء الأدوار':'كشف الأدوار'}</button>
+        </div>
+        <div class="pass-stage">
+          ${state.mafiaDone ? `
+            <div class="pass-name">تم توزيع الأدوار على الكل</div>
+            ${state.mafiaRevealAll ? `
+              <div class="cards">${state.players.map((p,i)=>`<div class="pcard"><b>${p}</b><div class="pill">${state.mafiaRoles[i]}</div></div>`).join('')}</div>
+            ` : `<div class="muted">ابدأوا اللعب، أو اضغط كشف الأدوار بعد نهاية الجولة.</div>`}
+          ` : `
+            <div class="muted">مرّر الجوال إلى</div>
+            <div class="pass-name">${currentName}</div>
+            ${!state.mafiaShown ? `
+              <button id="mShow" style="background:var(--gold);color:#090b10;padding:12px 22px">اكشف دوري يا ${currentName}</button>
+            ` : `
+              <div class="secret-box">
+                <div class="secret-main">${role}</div>
+              </div>
+              <button id="mNext" style="padding:12px 22px">${state.mafiaTurn + 1 < state.players.length ? 'إخفاء وتسليم للي بعده' : 'إنهاء التوزيع'}</button>
+            `}
+          `}
+        </div>`;
+
+      bindPlayersBar('mafPlayers', dealMafia);
+      document.getElementById('mDeal').onclick = ()=>{ dealMafia(); syncRoomPush(); render(); };
+      document.getElementById('mRev').onclick = ()=>{ state.mafiaRevealAll = !state.mafiaRevealAll; syncRoomPush(); render(); };
+      document.getElementById('mShow')?.addEventListener('click', ()=>{ state.mafiaShown = true; save(); render(); });
+      document.getElementById('mNext')?.addEventListener('click', ()=>{
+        state.mafiaShown = false;
+        if (state.mafiaTurn + 1 < state.players.length) state.mafiaTurn++;
+        else state.mafiaDone = true;
+        syncRoomPush(); render();
+      });
+    }
+
+    function renderLikely(app){
+      const qs = ['من تتوقع ينسى جواله؟','من تتوقع يقلب الطاولة؟','من تتوقع يسحب آخر دقيقة؟','من تتوقع ينكشف أول واحد في برا السالفة؟'];
+      const votes = state.likelyVotes[state.likelyIdx] || {};
+      app.innerHTML = `
+        ${playersBarHtml('likPlayers')}
+        <div class="row"><button id="lNext">السؤال التالي</button></div>
+        <div class="box">
+          <b>${qs[state.likelyIdx % qs.length]}</b>
+          <div class="cards">${state.players.map(n=>`<button class="pcard" data-n="${n}"><b>${n}</b><div class="pill">${votes[n]||0}</div></button>`).join('')}</div>
+        </div>`;
+      bindPlayersBar('likPlayers');
+      document.getElementById('lNext').onclick = ()=>{ state.likelyIdx++; syncRoomPush(); render(); };
+      app.querySelectorAll('.pcard[data-n]').forEach(b=>{
+        b.onclick = ()=>{
+          const n = b.dataset.n;
+          if (!state.likelyVotes[state.likelyIdx]) state.likelyVotes[state.likelyIdx] = {};
+          state.likelyVotes[state.likelyIdx][n] = (state.likelyVotes[state.likelyIdx][n] || 0) + 1;
+          syncRoomPush(); render();
+        };
+      });
     }
 
     function renderLetters(app){
@@ -395,10 +826,9 @@
       const qa = (qBank[state.category]||{})[cell.ch] || { q:`سؤال حرف (${cell.ch})`, a:'راجع questions.json' };
       app.innerHTML = `
         <div class="row">
-          <select id="catSel">${cats.map(c=>`<option ${c===state.category?'selected':''}>${c}</option>`).join('')}</select>
+          <select id="catSel" style="flex:1;min-width:180px">${cats.map(c=>`<option ${c===state.category?'selected':''}>${c}</option>`).join('')}</select>
           <button id="shuf">خلط</button>
-          <span class="pill">فريق 1: ${state.scoreR} | فريق 2: ${state.scoreG}</span>
-          <span class="muted">بدون مؤقت إجباري</span>
+          <span class="pill">${state.teamAName}: ${state.scoreR} | ${state.teamBName}: ${state.scoreG}</span>
         </div>
         <div class="grid">${state.grid.map((x,i)=>`<button class="cell ${i===state.selected?'sel':''} ${x.owner===1?'r':x.owner===2?'g':''}" data-i="${i}">${x.ch}</button>`).join('')}</div>
         <div class="box">
@@ -406,7 +836,7 @@
           <div class="muted" style="margin-top:6px;display:${state.revealed?'block':'none'}">الإجابة: <b style="color:var(--gold)">${qa.a}</b></div>
           <div class="row" style="margin-top:10px">
             <button id="rev">${state.revealed?'إخفاء':'إظهار الإجابة'}</button>
-            <button id="r1">+1 فريق 1</button><button id="r2">+1 فريق 2</button><button id="clr">مسح</button>
+            <button id="r1">+1 ${state.teamAName}</button><button id="r2">+1 ${state.teamBName}</button><button id="clr">مسح</button>
           </div>
         </div>`;
       document.getElementById('catSel').onchange=e=>{state.category=e.target.value;state.revealed=false;save();render();};
@@ -420,16 +850,13 @@
 
     function startFeudTimer(){
       clearInterval(feudTimer);
-      feudTimerActive = true;
       feudTimer = setInterval(()=>{
         if (feudLeft > 0) {
           feudLeft--;
           const el = document.getElementById('fT');
           if (el) { el.textContent = feudLeft; applyTimerStyle(el, feudLeft); }
           if (feudLeft === 0) beep(260, 350);
-        } else {
-          clearInterval(feudTimer);
-        }
+        } else clearInterval(feudTimer);
       }, 1000);
     }
 
@@ -444,7 +871,7 @@
             <button id="fStartT">تشغيل الوقت</button>
             <button id="fStopT">إيقاف الوقت</button>
           </div>
-          <span class="pill">الوقت: <b class="timer-num" id="fT">${feudLeft}</b>ث | أ: ${state.feudScoreA} | ب: ${state.feudScoreB} | <span class="danger">${'X '.repeat(state.feudStrikes) || '0'}</span></span>
+          <span class="pill">الوقت: <b class="timer-num" id="fT">${feudLeft}</b>ث | ${state.teamAName}: ${state.feudScoreA} | ${state.teamBName}: ${state.feudScoreB} | <span class="danger">${'X '.repeat(state.feudStrikes) || '0'}</span></span>
         </div>
         <div class="box"><b style="color:var(--gold)">${q.q}</b></div>
         <div class="feud-list">
@@ -454,27 +881,26 @@
           }).join('')}
         </div>
         <div class="row" style="margin-top:10px">
-          <button id="fAddA">منح نقاط الجولة لفريق أ</button>
-          <button id="fAddB">منح نقاط الجولة لفريق ب</button>
+          <button id="fAddA">منح نقاط الجولة لـ ${state.teamAName}</button>
+          <button id="fAddB">منح نقاط الجولة لـ ${state.teamBName}</button>
         </div>
 
         <div class="buzzer-dock">
           <div class="host-banner">
             <div>
               <div class="muted">شاشة الرئيس — أول من ضغط الجرس</div>
-              <div class="buzz-winner" id="buzzWinner">${buzz ? `الأول: ${buzz.team === 'A' ? 'فريق أ' : 'فريق ب'} (${buzz.time})` : 'بانتظار ضغط الجرس...'}</div>
+              <div class="buzz-winner" id="buzzWinner">${buzz ? `الأول: ${buzz.team === 'A' ? state.teamAName : state.teamBName} (${buzz.time})` : 'بانتظار ضغط الجرس...'}</div>
             </div>
             <button id="buzzClear">تصفير الجرس</button>
           </div>
           <div class="buzz-grid">
-            <button class="buzz-btn buzz-a ${buzz?.team==='A'?'locked':''}" id="buzzA">🔔 جرس فريق أ</button>
-            <button class="buzz-btn buzz-b ${buzz?.team==='B'?'locked':''}" id="buzzB">🔔 جرس فريق ب</button>
+            <button class="buzz-btn buzz-a ${buzz?.team==='A'?'locked':''}" id="buzzA">🔔 جرس ${state.teamAName}</button>
+            <button class="buzz-btn buzz-b ${buzz?.team==='B'?'locked':''}" id="buzzB">🔔 جرس ${state.teamBName}</button>
           </div>
         </div>`;
 
       applyTimerStyle(document.getElementById('fT'), feudLeft);
       const sum = q.items.reduce((acc,[_,p],i)=>acc+(state.feudRev.includes(i)?p:0),0);
-      if (feudTimerActive && feudLeft > 0) startFeudTimer();
 
       const lockTeam = (team) => {
         if (state.feudBuzzer?.team) return;
@@ -488,16 +914,16 @@
       document.getElementById('buzzClear').onclick = () => { publishBuzz(null); render(); };
 
       document.getElementById('fStartT').onclick=()=>{ if (feudLeft <= 0) feudLeft = 30; applyTimerStyle(document.getElementById('fT'), feudLeft); startFeudTimer(); };
-      document.getElementById('fStopT').onclick=()=>{ feudTimerActive = false; clearInterval(feudTimer); };
-      document.getElementById('fPrev').onclick=()=>{state.feudIdx=(state.feudIdx+FEUD_QS.length-1)%FEUD_QS.length;state.feudRev=[];state.feudStrikes=0;feudLeft=30;feudTimerActive=true;publishBuzz(null);save();render();};
-      document.getElementById('fNext').onclick=()=>{state.feudIdx=(state.feudIdx+1)%FEUD_QS.length;state.feudRev=[];state.feudStrikes=0;feudLeft=30;feudTimerActive=true;publishBuzz(null);save();render();};
-      document.getElementById('fStrike').onclick=()=>{beep(220,260);state.feudStrikes=Math.min(3,state.feudStrikes+1);save();render();};
-      document.getElementById('fReset').onclick=()=>{state.feudRev=[];state.feudStrikes=0;feudLeft=30;feudTimerActive=true;publishBuzz(null);save();render();};
+      document.getElementById('fStopT').onclick=()=>clearInterval(feudTimer);
+      document.getElementById('fPrev').onclick=()=>{state.feudIdx=(state.feudIdx+FEUD_QS.length-1)%FEUD_QS.length;state.feudRev=[];state.feudStrikes=0;feudLeft=30;publishBuzz(null);render();};
+      document.getElementById('fNext').onclick=()=>{state.feudIdx=(state.feudIdx+1)%FEUD_QS.length;state.feudRev=[];state.feudStrikes=0;feudLeft=30;publishBuzz(null);render();};
+      document.getElementById('fStrike').onclick=()=>{beep(220,260);state.feudStrikes=Math.min(3,state.feudStrikes+1);syncRoomPush();render();};
+      document.getElementById('fReset').onclick=()=>{state.feudRev=[];state.feudStrikes=0;feudLeft=30;publishBuzz(null);render();};
       app.querySelectorAll('.feud-item').forEach(b=>b.onclick=()=>{
-        const i=+b.dataset.i; if(!state.feudRev.includes(i)){beep(780,120);state.feudRev.push(i);save();render();}
+        const i=+b.dataset.i; if(!state.feudRev.includes(i)){beep(780,120);state.feudRev.push(i);syncRoomPush();render();}
       });
-      document.getElementById('fAddA').onclick=()=>{state.feudScoreA+=sum;state.feudRev=[];publishBuzz(null);save();render();};
-      document.getElementById('fAddB').onclick=()=>{state.feudScoreB+=sum;state.feudRev=[];publishBuzz(null);save();render();};
+      document.getElementById('fAddA').onclick=()=>{state.feudScoreA+=sum;state.feudRev=[];publishBuzz(null);render();};
+      document.getElementById('fAddB').onclick=()=>{state.feudScoreB+=sum;state.feudRev=[];publishBuzz(null);render();};
     }
 
     function renderFast5(app){
@@ -530,14 +956,14 @@
       app.innerHTML = `
         <div class="row" style="justify-content:space-between">
           <span class="pill">فئة: ${item.cat}</span>
-          <span class="pill">أ: ${state.qaA} | ب: ${state.qaB}</span>
+          <span class="pill">${state.teamAName}: ${state.qaA} | ${state.teamBName}: ${state.qaB}</span>
         </div>
         <div class="box">
           <div style="font-size:1.15rem;font-weight:800">${item.q}</div>
           <div class="ok" style="margin-top:8px;display:${state.qaShow?'block':'none'}">الإجابة: ${item.a}</div>
           <div class="row" style="margin-top:12px">
             <button id="qaRev">${state.qaShow?'إخفاء الإجابة':'إظهار الإجابة'}</button>
-            <button id="qaA">+1 أ</button><button id="qaB">+1 ب</button>
+            <button id="qaA">+1 ${state.teamAName}</button><button id="qaB">+1 ${state.teamBName}</button>
             <button id="qaNext">السؤال التالي</button>
           </div>
         </div>`;
@@ -549,16 +975,13 @@
 
     function startHeadsTimer(){
       clearInterval(headsTimer);
-      headsTimerActive = true;
       headsTimer = setInterval(()=>{
         if (headsLeft > 0) {
           headsLeft--;
           const el = document.getElementById('hT');
           if (el) { el.textContent = headsLeft; applyTimerStyle(el, headsLeft); }
           if (headsLeft === 0) beep(260, 400);
-        } else {
-          clearInterval(headsTimer);
-        }
+        } else clearInterval(headsTimer);
       }, 1000);
     }
 
@@ -568,7 +991,7 @@
       const word = words[state.headsIdx % words.length];
       app.innerHTML = `
         <div class="row">
-          <select id="hDeck">${decks.map(d=>`<option ${d===state.headsDeck?'selected':''}>${d}</option>`).join('')}</select>
+          <select id="hDeck" style="flex:1;min-width:170px">${decks.map(d=>`<option ${d===state.headsDeck?'selected':''}>${d}</option>`).join('')}</select>
           <button id="hStart">بدء الجولة (45ث)</button>
           <button id="hNoTime">بلا وقت</button>
           <span class="pill">النقاط: ${state.headsScore} | الوقت: <b class="timer-num" id="hT">${headsLeft}</b>ث</span>
@@ -582,84 +1005,14 @@
           </div>
         </div>`;
       applyTimerStyle(document.getElementById('hT'), headsLeft);
-      if (state.headsShow && headsTimerActive && headsLeft > 0) startHeadsTimer();
       document.getElementById('hDeck').onchange=e=>{state.headsDeck=e.target.value;state.headsIdx=0;save();render();};
       document.getElementById('hStart').onclick=()=>{ headsLeft=45; state.headsShow=true; save(); render(); startHeadsTimer(); };
-      document.getElementById('hNoTime').onclick=()=>{ headsTimerActive=false; clearInterval(headsTimer); state.headsShow=true; save(); render(); };
+      document.getElementById('hNoTime').onclick=()=>{ clearInterval(headsTimer); state.headsShow=true; save(); render(); };
       document.getElementById('hOk').onclick=()=>{beep(880,120);state.headsScore++;state.headsIdx++;state.headsShow=true;save();render();};
       document.getElementById('hSkip').onclick=()=>{beep(340,120);state.headsIdx++;state.headsShow=true;save();render();};
     }
 
-    function renderIntruder(app){
-      const topic = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length];
-      app.innerHTML = `
-        <div class="row">
-          <label class="muted">اللاعبون (3 - 12):</label>
-          <input id="iCnt" type="number" min="3" max="12" value="${state.intruderCount}" style="width:76px;min-width:0" />
-          <button id="iNew">جولة جديدة</button>
-          <button id="iRev">${state.intruderReveal?'إخفاء الكشف':'كشف الدخيل'}</button>
-          <button id="iTimer">مؤقت نقاش (90ث)</button>
-          <span class="pill">الوقت: <b class="timer-num" id="iT">${intruderLeft}</b>ث</span>
-        </div>
-        <div class="cards">
-          ${Array.from({length:state.intruderCount},(_,i)=>{
-            const isSpy = i===state.intruderSpy;
-            return `<div class="pcard"><b>لاعب ${i+1}</b><div class="pill">${state.intruderReveal ? (isSpy?'الدخيل':'السالفة: '+topic.word) : (isSpy?'تلميح: '+topic.hint:'السالفة: '+topic.word)}</div></div>`;
-          }).join('')}
-        </div>`;
-      applyTimerStyle(document.getElementById('iT'), intruderLeft);
-      document.getElementById('iNew').onclick=()=>{
-        clearInterval(intruderTimer); intruderLeft=90;
-        const raw = +document.getElementById('iCnt').value || 6;
-        state.intruderCount = Math.min(12, Math.max(3, raw));
-        state.intruderIdx = Math.floor(Math.random()*INTRUDER_TOPICS.length);
-        state.intruderSpy = Math.floor(Math.random()*state.intruderCount);
-        state.intruderReveal = false; save(); render();
-      };
-      document.getElementById('iRev').onclick=()=>{state.intruderReveal=!state.intruderReveal;save();render();};
-      document.getElementById('iTimer').onclick=()=>{
-        clearInterval(intruderTimer); intruderLeft=90;
-        const el=document.getElementById('iT'); applyTimerStyle(el, intruderLeft);
-        intruderTimer=setInterval(()=>{
-          intruderLeft--; if(el){el.textContent=intruderLeft; applyTimerStyle(el, intruderLeft);}
-          if(intruderLeft<=0){clearInterval(intruderTimer);beep(260,350);}
-        },1000);
-      };
-    }
-
-    function renderMafia(app){
-      app.innerHTML = `<div class="row"><label class="muted">اللاعبون (4 - 16):</label><input id="mC" type="number" min="4" max="16" value="${state.mafiaCount}" style="width:80px;min-width:0"/><button id="mD">توزيع</button><button id="mH">${state.mafiaHide?'كشف':'إخفاء'}</button></div>
-        <div class="cards">${state.mafiaRoles.map((r,i)=>`<div class="pcard"><b>لاعب ${i+1}</b><span class="pill">${state.mafiaHide?'مخفي':r}</span></div>`).join('')}</div>`;
-      document.getElementById('mD').onclick=()=>{
-        const raw = +document.getElementById('mC').value || 8;
-        const n = Math.min(16, Math.max(4, raw));
-        const m = Math.max(1, Math.floor(n/4));
-        const special = n >= 6 ? ['طبيب','محقق'] : ['محقق'];
-        state.mafiaCount = n;
-        state.mafiaRoles = [...Array(m).fill('مافيا'), ...special, ...Array(Math.max(0, n - m - special.length)).fill('مواطن')].sort(()=>Math.random()-.5);
-        state.mafiaHide = true; save(); render();
-      };
-      document.getElementById('mH').onclick=()=>{state.mafiaHide=!state.mafiaHide;save();render();};
-    }
-
-    function renderSpy(app){
-      const places=['مقهى','مطار','ملعب','مستشفى','سوق','سينما','استراحة'];
-      app.innerHTML = `<div class="row"><label class="muted">اللاعبون (3 - 10):</label><input id="sC" type="number" min="3" max="10" value="${state.spyCount}" style="width:80px;min-width:0"/><button id="sD">جولة</button><button id="sH">${state.spyHide?'كشف':'إخفاء'}</button></div>
-        <div class="box">المكان: <b>${state.spyHide?'مخفي':(state.spyPlace||'—')}</b><div class="cards">${state.spyPlace?Array.from({length:state.spyCount},(_,i)=>`<div class="pcard"><b>لاعب ${i+1}</b><span class="pill">${state.spyHide?'مخفي':(i===state.spyIdx?'برا السالفة':'داخل السالفة')}</span></div>`).join(''):''}</div></div>`;
-      document.getElementById('sD').onclick=()=>{state.spyCount=Math.min(10,Math.max(3,+document.getElementById('sC').value||6));state.spyPlace=places[Math.floor(Math.random()*places.length)];state.spyIdx=Math.floor(Math.random()*state.spyCount);state.spyHide=true;save();render();};
-      document.getElementById('sH').onclick=()=>{state.spyHide=!state.spyHide;save();render();};
-    }
-
-    function renderLikely(app){
-      const qs=['من تتوقع ينسى جواله؟','من تتوقع يقلب الطاولة؟','من تتوقع يسحب آخر دقيقة؟'];
-      const names=state.likelyNames.split(',').map(s=>s.trim()).filter(Boolean).slice(0,12);
-      const votes=state.likelyVotes[state.likelyIdx]||{};
-      app.innerHTML = `<div class="row"><input id="lN" value="${state.likelyNames}" style="flex:1"/><button id="lNext">التالي</button></div>
-        <div class="box"><b>${qs[state.likelyIdx%qs.length]}</b><div class="cards">${names.map(n=>`<button class="pcard" data-n="${n}"><b>${n}</b><span class="pill">${votes[n]||0}</span></button>`).join('')}</div></div>`;
-      document.getElementById('lNext').onclick=()=>{state.likelyNames=document.getElementById('lN').value;state.likelyIdx++;save();render();};
-      app.querySelectorAll('.pcard[data-n]').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(!state.likelyVotes[state.likelyIdx])state.likelyVotes[state.likelyIdx]={};state.likelyVotes[state.likelyIdx][n]=(state.likelyVotes[state.likelyIdx][n]||0)+1;save();render();});
-    }
-
+    if (state.roomCode && hasFirebase()) startRoomPolling();
     render();
   </script>
 </body>
