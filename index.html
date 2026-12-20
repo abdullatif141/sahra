@@ -16,7 +16,6 @@
     }
     .wrap { max-width:560px; margin:0 auto; }
 
-    /* وضع شاشة اللعبة المستقلة */
     body.in-game {
       background:radial-gradient(circle at 50% 0%, #1c243b, #07090e 70%);
       padding-top:12px;
@@ -76,6 +75,7 @@
       box-shadow:0 6px 0 rgba(0,0,0,.45); transition:transform .14s ease;
     }
     .poster-card:hover { transform:translateY(-2px); }
+    .poster-card.locked { opacity:.86; }
     .art-box {
       width:86px; height:86px; flex:0 0 86px; border-radius:18px;
       background:rgba(255,255,255,.78); border:2px solid #0b0b0e;
@@ -89,6 +89,8 @@
       background:#fff; color:#11131a; border:2px solid #11131a;
       border-radius:999px; padding:3px 11px; font-size:.78rem; font-weight:900;
     }
+    .chip-free { background:#dcfce7; color:#065f46; border-color:#065f46; }
+    .chip-maint { background:#fee2e2; color:#991b1b; border-color:#991b1b; }
     .arrow-circle {
       width:38px; height:38px; flex:0 0 38px; border-radius:999px;
       background:#11131a; color:#fff; display:grid; place-items:center; font-size:1.2rem; font-weight:900;
@@ -132,6 +134,18 @@
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.75); display:none; place-items:center; padding:14px; z-index:50; }
     .modal-bg.open { display:grid; }
     .modal { width:min(440px,100%); background:var(--panel); border:1px solid var(--gold); border-radius:18px; padding:18px; }
+
+    .lb-row {
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+      padding:10px 12px; border-radius:12px; background:#121520; border:1px solid var(--line); margin-top:6px;
+    }
+    .guess-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
+    .guess-btn.ok { border-color:var(--ok); color:var(--ok); }
+    .guess-btn.bad { border-color:var(--rose); color:#ff9fb0; }
+    .maint-box {
+      text-align:center; padding:28px 18px; border-radius:18px;
+      background:rgba(255,77,109,.08); border:1px solid rgba(255,77,109,.45);
+    }
   </style>
 </head>
 <body>
@@ -164,7 +178,7 @@
         <button data-tab="letters">حروف</button>
         <button data-tab="feud">فاميلي فيود</button>
         <button data-tab="fast5">سريعة</button>
-        <button data-tab="qa">سين جيم</button>
+        <button data-tab="qa">سين جيم 🔒</button>
         <button data-tab="headsup">على راسك</button>
       </div>
       <span class="muted" id="roomBadge">غرفتك 48219</span>
@@ -193,6 +207,7 @@
 
   <script>
     const FIREBASE_CONFIG = { apiKey:'', databaseURL:'', projectId:'' };
+    const QA_MAINTENANCE = true;
 
     const GAME_TITLES = {
       spy:'برا السالفة', intruder:'الدخيل', mafia:'مافيا', likely:'من تتوقع؟',
@@ -200,16 +215,16 @@
     };
 
     const POSTERS = [
-      { id:'support', bg:'#f7dfc4', icon:'☕', title:'ادعمنا', desc:'بدعمك لأنك كفو تستاهل، الألعاب مجانية ودعمك يخليها تكبر.', tags:['دعم','مجاني'], action:'support' },
-      { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد. أكشفوه قبل يعرفها.', tags:['3 لاعبين وأكثر','تمرير / غرف'] },
-      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة.', tags:['3-12 لاعب','تصويت'] },
-      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'توزيع أدوار سري بالأسماء لكل لاعب لحاله.', tags:['4-16 لاعب','أدوار'] },
-      { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'] },
-      { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'شبكة حروف لفريقين مع فئات وأسئلة.', tags:['فرق أو فردي','فئات'] },
-      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق.', tags:['أ vs ب','سرعة'] },
-      { id:'fast5', bg:'#86efac', icon:'⚡', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة قبل يخلص الوقت.', tags:['مؤقت','سرعة'] },
-      { id:'qa', bg:'#fca5a5', icon:'❓', title:'سين جيم', desc:'أسئلة منوعة في الثقافة والتاريخ والعلوم.', tags:['نقاط','فئات'] },
-      { id:'headsup', bg:'#f5d0fe', icon:'📱', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tags:['شاشة/جوال','مؤقت'] }
+      { id:'support', bg:'#f7dfc4', icon:'☕', title:'ادعمنا', desc:'بدعمك لأنك كفو تستاهل، الألعاب مجانية ودعمك يخليها تكبر.', tags:['دعم'], action:'support', free:false },
+      { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد. أكشفوه قبل يعرفها.', tags:['3 لاعبين وأكثر','تمرير / غرف'], free:true },
+      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة + نقاط وتخمين.', tags:['3-12 لاعب','تصويت','نقاط'], free:true },
+      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'توزيع أدوار سري بالأسماء لكل لاعب لحاله.', tags:['4-16 لاعب','أدوار'], free:true },
+      { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'], free:true },
+      { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'شبكة حروف لفريقين مع فئات وأسئلة.', tags:['فرق أو فردي','فئات'], free:true },
+      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق.', tags:['أ vs ب','سرعة'], free:true },
+      { id:'fast5', bg:'#86efac', icon:'⚡', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة قبل يخلص الوقت.', tags:['مؤقت','سرعة'], free:true },
+      { id:'qa', bg:'#fca5a5', icon:'🛠️', title:'سين جيم', desc:'تحت الصيانة حالياً لتحديث الأسئلة والنظام.', tags:['قفل صيانة'], free:true, maint:true },
+      { id:'headsup', bg:'#f5d0fe', icon:'📱', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tags:['شاشة/جوال','مؤقت'], free:true }
     ];
 
     const SPY_TOPICS = [
@@ -217,11 +232,21 @@
       { topic:'في البيت', word:'ريموت التلفزيون' }, { topic:'حيوان', word:'بطريق' },
       { topic:'في السيارة', word:'طفاية حريق' }, { topic:'إلكترونيات', word:'سماعة بلوتوث' }
     ];
+
+    // كلمات وتلميحات أصعب للعبة الدخيل
     const INTRUDER_TOPICS = [
-      { topic:'سفر', word:'المطار', hint:'شنط وبوابات' },
-      { topic:'ملاعب', word:'الملعب', hint:'جمهور وصفارة' },
-      { topic:'جلسات', word:'المقهى', hint:'قهوة وحلى' }
+      { topic:'أماكن حساسة', word:'غرفة العمليات', hint:'تعقيم وصمت' },
+      { topic:'مفاهيم قانونية', word:'حكم غيابي', hint:'غياب وتأجيل' },
+      { topic:'ظواهر فلكية', word:'كسوف كلي', hint:'ظل مؤقت' },
+      { topic:'مصطلحات مالية', word:'تضخم اقتصادي', hint:'فقدان قوة' },
+      { topic:'مواقع تاريخية', word:'البتراء', hint:'نحت صخري' },
+      { topic:'أجهزة دقيقة', word:'منظار إلكتروني', hint:'تكبير خفي' },
+      { topic:'حالات نفسية', word:'فوبيا المرتفعات', hint:'تردد مفاجئ' },
+      { topic:'مراحل إنتاج', word:'الاختبار الميداني', hint:'ضغط حقيقي' },
+      { topic:'مواقف دبلوماسية', word:'فيتو', hint:'اعتراض واحد' },
+      { topic:'أدوات قديمة', word:'اسطرلاب', hint:'قياس زاوية' }
     ];
+
     const FEUD_QS = [
       { q:'شيء تنساه دايم قبل تطلع من البيت؟', items:[['الجوال',38],['المفاتيح',27],['المحفظة',16],['الشاحن',11],['النظارة',8]] },
       { q:'أكلة تطلبها إذا جيت متأخر في الليل؟', items:[['شاورما',40],['برجر',24],['فول وتميس',15],['بيتزا',12],['بروستد',9]] }
@@ -229,15 +254,7 @@
     const FAST5_QS = ['اذكر 3 أندية سعودية','اذكر 3 أشياء في الاستراحة','اذكر 3 دول عربية','اذكر 3 مشروبات غازية'];
     const QA_BANK = [
       { cat:'ديني', q:'كم عدد سور القرآن الكريم؟', a:'114 سورة' },
-      { cat:'ديني', q:'ما أطول سورة في القرآن الكريم؟', a:'سورة البقرة' },
-      { cat:'تاريخ', q:'في أي عام توحّدت المملكة العربية السعودية؟', a:'1932م (1351هـ)' },
-      { cat:'تاريخ', q:'ما أول عاصمة للدولة السعودية الأولى؟', a:'الدرعية' },
-      { cat:'علوم', q:'ما الكوكب المعروف بالكوكب الأحمر؟', a:'المريخ' },
-      { cat:'علوم', q:'ما أسرع حيوان بري؟', a:'الفهد (الشيتا)' },
-      { cat:'كرة القدم', q:'من أكثر منتخب فوزاً بكأس العالم؟', a:'البرازيل' },
-      { cat:'كرة القدم', q:'ما النادي الأكثر تتويجاً بدوري أبطال أوروبا؟', a:'ريال مدريد' },
-      { cat:'عامة', q:'ما أكبر محيط في العالم؟', a:'المحيط الهادئ' },
-      { cat:'عامة', q:'كم عدد أوتار العود التقليدي؟', a:'5 أوتار مزدوجة' }
+      { cat:'عامة', q:'ما أكبر محيط في العالم؟', a:'المحيط الهادئ' }
     ];
     const HEADS_DECKS = {
       'أفلام ومسلسلات': ['تيتانيك','بريكنغ باد','جون ويك'],
@@ -246,7 +263,7 @@
     };
     const LETTERS = ['أ','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن'];
 
-    const KEY = 'sahra_v12_state';
+    const KEY = 'sahra_v13_state';
     const BUZZ_KEY = 'sahra_feud_buzz';
     const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
@@ -261,6 +278,8 @@
         teamA:'فريق أ', teamB:'فريق ب',
         spyIdx:0, spyOut:0, spyTurn:0, spyShown:false, spyDone:false, spyRevealAll:false,
         intruderIdx:0, intruderSpy:0, intruderTurn:0, intruderShown:false, intruderDone:false, intruderRevealAll:false,
+        intruderScores:{}, intruderVotes:{}, intruderVoteAwarded:false,
+        intruderGuessChoices:[], intruderGuessPicked:null, intruderGuessAwarded:false,
         mafiaRoles:[], mafiaTurn:0, mafiaShown:false, mafiaDone:false, mafiaRevealAll:false,
         likelyIdx:0, likelyVotes:{},
         category:'عامة', selected:0, scoreR:0, scoreG:0, grid:LETTERS.map((ch,i)=>({ch,owner:0,idx:i})), revealed:false,
@@ -271,7 +290,7 @@
     }
     function load(){
       try {
-        const raw = localStorage.getItem(KEY) || localStorage.getItem('sahra_v11_state');
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('sahra_v12_state');
         if (raw) return { ...defaultState(), ...JSON.parse(raw), tab:'home' };
       } catch {}
       return defaultState();
@@ -353,7 +372,11 @@
       navigator.clipboard?.writeText(`دعم سهرة: ${amt}`).catch(()=>{});
       const m = document.getElementById('payMsg'); m.style.display='block'; m.textContent=`تم نسخ دعم سهرة (${amt}).`;
     };
-    document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ state.tab=b.dataset.tab; syncRoomPush(); render(); });
+    document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+      const tab = b.dataset.tab;
+      if (tab === 'qa' && QA_MAINTENANCE) { state.tab = 'qa'; render(); return; }
+      state.tab = tab; syncRoomPush(); render();
+    });
 
     function backBar(app){
       if (state.tab === 'home') return;
@@ -407,14 +430,18 @@
         </div>
         <div class="lobby-stack">
           ${POSTERS.map(p=>`
-            <button class="poster-card" data-id="${p.id}" data-action="${p.action||''}" style="background:${p.bg}">
+            <button class="poster-card ${p.maint?'locked':''}" data-id="${p.id}" data-action="${p.action||''}" style="background:${p.bg}">
               <div class="art-box">${p.icon}</div>
               <div class="card-body">
                 <h2 class="card-title">${p.title}</h2>
                 <div class="card-desc">${p.desc}</div>
-                <div class="card-tags">${p.tags.map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+                <div class="card-tags">
+                  ${p.free ? '<span class="chip chip-free">مجاناً</span>' : ''}
+                  ${p.maint ? '<span class="chip chip-maint">قفل صيانة</span>' : ''}
+                  ${p.tags.map(t=>`<span class="chip">${t}</span>`).join('')}
+                </div>
               </div>
-              <div class="arrow-circle">&lt;</div>
+              <div class="arrow-circle">${p.maint?'🔒':'&lt;'}</div>
             </button>
           `).join('')}
         </div>`;
@@ -429,6 +456,179 @@
           state.tab = btn.dataset.id; syncRoomPush(); render();
         };
       });
+    }
+
+    function ensureIntruderScores(){
+      state.players.forEach(p=>{ if (typeof state.intruderScores[p] !== 'number') state.intruderScores[p] = 0; });
+    }
+    function buildIntruderChoices(correctWord){
+      const pool = INTRUDER_TOPICS.map(x=>x.word).filter(w=>w !== correctWord);
+      pool.sort(()=>Math.random()-.5);
+      const picks = [correctWord, ...pool.slice(0,7)];
+      return picks.sort(()=>Math.random()-.5);
+    }
+    function newIntruder(){
+      ensureIntruderScores();
+      state.intruderIdx = Math.floor(Math.random()*INTRUDER_TOPICS.length);
+      state.intruderSpy = Math.floor(Math.random()*state.players.length);
+      state.intruderTurn=0; state.intruderShown=false; state.intruderDone=false; state.intruderRevealAll=false;
+      state.intruderVotes = {};
+      state.intruderVoteAwarded = false;
+      const correctWord = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length].word;
+      state.intruderGuessChoices = buildIntruderChoices(correctWord);
+      state.intruderGuessPicked = null;
+      state.intruderGuessAwarded = false;
+    }
+    function renderIntruderLeaderboard(){
+      ensureIntruderScores();
+      const medals = ['🥇','🥈','🥉'];
+      const rows = [...state.players]
+        .map(name=>({ name, pts: state.intruderScores[name] || 0 }))
+        .sort((a,b)=>b.pts - a.pts || a.name.localeCompare(b.name,'ar'));
+      return `
+        <div class="box">
+          <b>قائمة النقاط والمراكز (مستمرة)</b>
+          ${rows.map((r,i)=>`
+            <div class="lb-row">
+              <span>${medals[i] || `#${i+1}`} <b>${r.name}</b></span>
+              <span class="pill">${r.pts} نقطة</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    function renderIntruder(app){
+      ensureIntruderScores();
+      if (state.intruderSpy >= state.players.length || !state.intruderGuessChoices.length) newIntruder();
+      const t = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length];
+      const spyName = state.players[state.intruderSpy];
+      const name = state.players[state.intruderTurn];
+      const isSpy = state.intruderTurn === state.intruderSpy;
+      const voters = state.players.filter(p=>p !== spyName);
+      const allVoted = voters.every(p=>Boolean(state.intruderVotes[p]));
+
+      app.innerHTML = `${playersBar('in')}
+        <div class="row">
+          <button id="inNew">جولة جديدة</button>
+          <button id="inResetPts">تصفير النقاط</button>
+          <button id="inRev">${state.intruderRevealAll?'إخفاء':'كشف الدخيل'}</button>
+        </div>
+        <div class="pass-stage">
+          ${!state.intruderDone ? `
+            <div class="muted">مرّر الجوال إلى</div>
+            <div class="pass-name">${name}</div>
+            ${!state.intruderShown
+              ? `<button id="inShow" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري يا ${name}</button>`
+              : `<div class="secret-box">${isSpy
+                  ? `<div class="secret-spy">أنت الدخيل</div><div class="muted">تلميحك: ${t.hint}</div>`
+                  : `<div class="secret-main">${t.word}</div><div class="muted">الفئة: ${t.topic}</div>`
+                }</div>
+                <button id="inNext">${state.intruderTurn+1<state.players.length?'إخفاء وتسليم للي بعده':'بدء التصويت وتخمين الدخيل'}</button>`
+            }
+          ` : `
+            <div class="pass-name">مرحلة التصويت والتخمين</div>
+            <div class="secret-box">
+              <div>الكلمة السرية: <b style="color:var(--cyan)">${t.word}</b></div>
+              ${state.intruderRevealAll ? `<div class="secret-spy">الدخيل هو: ${spyName}</div>` : ''}
+            </div>
+
+            <div class="box" style="text-align:right">
+              <b>1) تصويت اللاعبين على الدخيل (+1 لكل من يصيب):</b>
+              <div class="muted">اللي يختار ${spyName} ياخذ نقطة، واللي يغلط ما ياخذ شي.</div>
+              ${voters.map(voter=>`
+                <div class="row" style="margin-top:8px">
+                  <span style="min-width:85px"><b>${voter}:</b></span>
+                  ${state.players.map(target=>`
+                    <button class="vote-btn ${state.intruderVotes[voter]===target?'active':''}" data-voter="${voter}" data-target="${target}">${target}</button>
+                  `).join('')}
+                </div>
+              `).join('')}
+              <div class="row" style="margin-top:10px">
+                <button id="applyVotesBtn" style="background:var(--gold);color:#111" ${state.intruderVoteAwarded?'disabled':''}>
+                  ${state.intruderVoteAwarded?'تم احتساب نقاط التصويت ✓':'احتساب نقاط التصويت (+1)'}
+                </button>
+                ${!allVoted ? '<span class="muted">يمكنك الاحتساب بأي وقت أو بعد اكتمال التصويت</span>' : ''}
+              </div>
+            </div>
+
+            <div class="box" style="text-align:right">
+              <b>2) وقت ${spyName} (الدخيل) يخمن الكلمة (+2 نقاط):</b>
+              <div class="muted">اختر من 8 كلمات تابعة لنفس اللعبة — لو جبتها صح تاخذ نقطتين، ولو غلط صفر.</div>
+              <div class="guess-grid">
+                ${state.intruderGuessChoices.map(word=>{
+                  let cls = 'guess-btn';
+                  if (state.intruderGuessPicked) {
+                    if (word === t.word) cls += ' ok';
+                    else if (word === state.intruderGuessPicked) cls += ' bad';
+                  }
+                  return `<button class="${cls}" data-guess="${word}" ${state.intruderGuessPicked?'disabled':''}>${word}</button>`;
+                }).join('')}
+              </div>
+              ${state.intruderGuessPicked ? `
+                <div class="box" style="margin-top:10px">
+                  ${state.intruderGuessPicked === t.word
+                    ? `<b style="color:var(--ok)">كفو! ${spyName} جاب الكلمة صح (+2 نقاط)</b>`
+                    : `<b style="color:#ff9fb0">حظ أوفر! اختيارك (${state.intruderGuessPicked}) غير صحيح (0 نقطة)</b>`
+                  }
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="row" style="justify-content:center;margin-top:12px">
+              <button id="inNextRound" style="background:var(--gold);color:#111">جولة جديدة (نفس النقاط)</button>
+            </div>
+          `}
+        </div>
+        ${renderIntruderLeaderboard()}
+      `;
+
+      bindPlayers('in', newIntruder);
+      document.getElementById('inNew')?.addEventListener('click',()=>{newIntruder();syncRoomPush();render();});
+      document.getElementById('inResetPts')?.addEventListener('click',()=>{state.intruderScores={};newIntruder();syncRoomPush();render();});
+      document.getElementById('inRev')?.addEventListener('click',()=>{state.intruderRevealAll=!state.intruderRevealAll;syncRoomPush();render();});
+      document.getElementById('inShow')?.addEventListener('click',()=>{state.intruderShown=true;save();render();});
+      document.getElementById('inNext')?.addEventListener('click',()=>{
+        state.intruderShown=false;
+        if(state.intruderTurn+1<state.players.length) state.intruderTurn++;
+        else state.intruderDone=true;
+        syncRoomPush(); render();
+      });
+
+      app.querySelectorAll('.vote-btn').forEach(btn=>{
+        btn.onclick = ()=>{
+          if (state.intruderVoteAwarded) return;
+          state.intruderVotes[btn.dataset.voter] = btn.dataset.target;
+          syncRoomPush(); render();
+        };
+      });
+
+      document.getElementById('applyVotesBtn')?.addEventListener('click',()=>{
+        if (state.intruderVoteAwarded) return;
+        voters.forEach(voter=>{
+          if (state.intruderVotes[voter] === spyName) {
+            state.intruderScores[voter] = (state.intruderScores[voter] || 0) + 1;
+          }
+        });
+        state.intruderVoteAwarded = true;
+        state.intruderRevealAll = true;
+        syncRoomPush(); render();
+      });
+
+      app.querySelectorAll('.guess-btn').forEach(btn=>{
+        btn.onclick = ()=>{
+          if (state.intruderGuessPicked) return;
+          const picked = btn.dataset.guess;
+          state.intruderGuessPicked = picked;
+          if (!state.intruderGuessAwarded && picked === t.word) {
+            state.intruderScores[spyName] = (state.intruderScores[spyName] || 0) + 2;
+            state.intruderGuessAwarded = true;
+          }
+          state.intruderRevealAll = true;
+          syncRoomPush(); render();
+        };
+      });
+
+      document.getElementById('inNextRound')?.addEventListener('click',()=>{newIntruder();syncRoomPush();render();});
     }
 
     function newSpyRound(){
@@ -459,26 +659,6 @@
       document.getElementById('spRev')?.addEventListener('click',()=>{state.spyRevealAll=!state.spyRevealAll;syncRoomPush();render();});
       document.getElementById('spShow')?.addEventListener('click',()=>{state.spyShown=true;save();render();});
       document.getElementById('spNext')?.addEventListener('click',()=>{state.spyShown=false;if(state.spyTurn+1<state.players.length)state.spyTurn++;else state.spyDone=true;syncRoomPush();render();});
-    }
-
-    function newIntruder(){
-      state.intruderIdx = Math.floor(Math.random()*INTRUDER_TOPICS.length);
-      state.intruderSpy = Math.floor(Math.random()*state.players.length);
-      state.intruderTurn=0; state.intruderShown=false; state.intruderDone=false; state.intruderRevealAll=false;
-    }
-    function renderIntruder(app){
-      if (state.intruderSpy >= state.players.length) newIntruder();
-      const t = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length];
-      const name = state.players[state.intruderTurn];
-      const isSpy = state.intruderTurn === state.intruderSpy;
-      app.innerHTML = `${playersBar('in')}
-        <div class="row"><button id="inNew">جولة جديدة</button><button id="inRev">${state.intruderRevealAll?'إخفاء':'كشف الدخيل'}</button></div>
-        <div class="pass-stage">${state.intruderDone?`<div class="pass-name">انتهى التمرير</div><div class="secret-box"><div class="secret-main">${t.word}</div>${state.intruderRevealAll?`<div class="secret-spy">الدخيل: ${state.players[state.intruderSpy]}</div>`:''}</div>`:`<div class="muted">مرّر الجوال إلى</div><div class="pass-name">${name}</div>${!state.intruderShown?`<button id="inShow" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري يا ${name}</button>`:`<div class="secret-box">${isSpy?`<div class="secret-spy">أنت الدخيل</div><div class="muted">تلميحك: ${t.hint}</div>`:`<div class="secret-main">${t.word}</div>`}</div><button id="inNext">${state.intruderTurn+1<state.players.length?'إخفاء وتسليم للي بعده':'إنهاء'}</button>`}`}</div>`;
-      bindPlayers('in', newIntruder);
-      document.getElementById('inNew')?.addEventListener('click',()=>{newIntruder();syncRoomPush();render();});
-      document.getElementById('inRev')?.addEventListener('click',()=>{state.intruderRevealAll=!state.intruderRevealAll;syncRoomPush();render();});
-      document.getElementById('inShow')?.addEventListener('click',()=>{state.intruderShown=true;save();render();});
-      document.getElementById('inNext')?.addEventListener('click',()=>{state.intruderShown=false;if(state.intruderTurn+1<state.players.length)state.intruderTurn++;else state.intruderDone=true;syncRoomPush();render();});
     }
 
     function dealMafia(){
@@ -541,46 +721,24 @@
       document.getElementById('tGo').onclick=()=>{clearInterval(timers.fast);left.fast=5;timers.fast=setInterval(()=>{left.fast--;const el=document.getElementById('t5');if(el){el.textContent=left.fast;applyTimerStyle(el,left.fast);}if(left.fast<=0)clearInterval(timers.fast);},1000);};
     }
 
-    function pickNextQaIndex(list){
-      const unused = list.map((_,i)=>i).filter(i=>!state.qaUsed.includes(i));
-      const pool = unused.length ? unused : list.map((_,i)=>i);
-      if (!unused.length) state.qaUsed = [];
-      const chosen = pool[Math.floor(Math.random()*pool.length)];
-      state.qaUsed.push(chosen);
-      return chosen;
-    }
     function renderQA(app){
-      const cats = ['الكل', ...Array.from(new Set(QA_BANK.map(x=>x.cat)))];
-      const pool = state.qaCat==='الكل' ? QA_BANK : QA_BANK.filter(x=>x.cat===state.qaCat);
-      const item = pool[state.qaIdx % pool.length];
-      app.innerHTML = `
-        <div class="row">
-          <select id="qCat">${cats.map(c=>`<option ${c===state.qaCat?'selected':''}>${c}</option>`).join('')}</select>
-          <input id="qTA" value="${state.teamA}" style="width:105px" />
-          <input id="qTB" value="${state.teamB}" style="width:105px" />
-          <button id="qSave">حفظ الفرق</button>
-          <span class="pill">الوقت: <b class="timer-num" id="qT">${left.qa}</b>ث | ${state.teamA}: ${state.qaA} | ${state.teamB}: ${state.qaB}</span>
-        </div>
-        <div class="box">
-          <div class="pill" style="margin-bottom:8px">${item.cat}</div>
-          <div style="font-size:1.15rem;font-weight:900">${item.q}</div>
-          <div style="margin-top:8px;color:var(--ok);display:${state.qaShow?'block':'none'}">الإجابة: ${item.a}</div>
-          <div class="row" style="margin-top:12px">
-            <button id="qR">${state.qaShow?'إخفاء':'إظهار'}</button>
-            <button id="qTimer">مؤقت 20ث</button>
-            <button id="qA">+1 ${state.teamA}</button>
-            <button id="qB">+1 ${state.teamB}</button>
-            <button id="qN" style="background:var(--gold);color:#111">سؤال جديد</button>
+      if (QA_MAINTENANCE) {
+        app.innerHTML = `
+          <div class="maint-box">
+            <div style="font-size:2.4rem">🔒🛠️</div>
+            <h2 style="margin:8px 0;color:#ff9fb0">سين جيم تحت الصيانة</h2>
+            <p class="muted" style="margin:0 auto 14px;max-width:420px">
+              اللعبة مقفلة مؤقتاً للصيانة والتحديث. جرّب باقي الألعاب المجانية حالياً.
+            </p>
+            <button id="qaBackBtn" style="background:var(--gold);color:#111">العودة للرئيسية</button>
           </div>
-        </div>`;
-      applyTimerStyle(document.getElementById('qT'), left.qa);
-      document.getElementById('qCat').onchange=e=>{state.qaCat=e.target.value;state.qaIdx=0;state.qaUsed=[];state.qaShow=false;syncRoomPush();render();};
-      document.getElementById('qSave').onclick=()=>{state.teamA=document.getElementById('qTA').value||'فريق أ';state.teamB=document.getElementById('qTB').value||'فريق ب';syncRoomPush();render();};
-      document.getElementById('qR').onclick=()=>{state.qaShow=!state.qaShow;syncRoomPush();render();};
-      document.getElementById('qTimer').onclick=()=>{clearInterval(timers.qa);left.qa=20;timers.qa=setInterval(()=>{left.qa--;const el=document.getElementById('qT');if(el){el.textContent=left.qa;applyTimerStyle(el,left.qa);}if(left.qa<=0)clearInterval(timers.qa);},1000);};
-      document.getElementById('qA').onclick=()=>{state.qaA++;state.qaIdx=pickNextQaIndex(pool);state.qaShow=false;left.qa=20;syncRoomPush();render();};
-      document.getElementById('qB').onclick=()=>{state.qaB++;state.qaIdx=pickNextQaIndex(pool);state.qaShow=false;left.qa=20;syncRoomPush();render();};
-      document.getElementById('qN').onclick=()=>{state.qaIdx=pickNextQaIndex(pool);state.qaShow=false;left.qa=20;syncRoomPush();render();};
+        `;
+        document.getElementById('qaBackBtn').onclick = ()=>{ state.tab='home'; render(); };
+        return;
+      }
+      const pool = QA_BANK;
+      const item = pool[state.qaIdx % pool.length];
+      app.innerHTML = `<div class="box"><b>${item.q}</b><div style="margin-top:8px;color:var(--ok)">${item.a}</div></div>`;
     }
 
     function renderHeadsUp(app){
