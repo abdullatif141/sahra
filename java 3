@@ -1,0 +1,18 @@
+function applyTimerStyle(el, sec){
+  if (!el) return;
+  el.classList.remove('timer-done');
+  if (sec <= 0) {
+    el.style.color = '#b57bff';
+    el.style.textShadow = '0 0 14px rgba(181,123,255,.75)';
+    el.classList.add('timer-done');
+    return;
+  }
+  if (sec > 5) {
+    el.style.color = '#ffffff';
+    el.style.textShadow = 'none';
+    return;
+  }
+  const shades = { 5:'#ffc2cc', 4:'#ff94a8', 3:'#ff6682', 2:'#ff385c', 1:'#ff0a2e' };
+  el.style.color = shades[sec] || '#ff0a2e';
+  el.style.textShadow = `0 0 ${(6 - sec) * 3}px rgba(255,10,46,.55)`;
+}
