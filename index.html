@@ -217,7 +217,7 @@
     const POSTERS = [
       { id:'support', bg:'#f7dfc4', icon:'☕', title:'ادعمنا', desc:'بدعمك لأنك كفو تستاهل، الألعاب مجانية ودعمك يخليها تكبر.', tags:['دعم'], action:'support', free:false },
       { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد. أكشفوه قبل يعرفها.', tags:['3 لاعبين وأكثر','تمرير / غرف'], free:true },
-      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة + نقاط وتخمين.', tags:['3-12 لاعب','تصويت','نقاط'], free:true },
+      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة + تصويت سري وتخمين.', tags:['3-12 لاعب','تصويت سري','نقاط'], free:true },
       { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'توزيع أدوار سري بالأسماء لكل لاعب لحاله.', tags:['4-16 لاعب','أدوار'], free:true },
       { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'], free:true },
       { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'شبكة حروف لفريقين مع فئات وأسئلة.', tags:['فرق أو فردي','فئات'], free:true },
@@ -233,7 +233,6 @@
       { topic:'في السيارة', word:'طفاية حريق' }, { topic:'إلكترونيات', word:'سماعة بلوتوث' }
     ];
 
-    // كلمات وتلميحات أصعب للعبة الدخيل
     const INTRUDER_TOPICS = [
       { topic:'أماكن حساسة', word:'غرفة العمليات', hint:'تعقيم وصمت' },
       { topic:'مفاهيم قانونية', word:'حكم غيابي', hint:'غياب وتأجيل' },
@@ -263,7 +262,7 @@
     };
     const LETTERS = ['أ','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن'];
 
-    const KEY = 'sahra_v13_state';
+    const KEY = 'sahra_v14_state';
     const BUZZ_KEY = 'sahra_feud_buzz';
     const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
@@ -277,9 +276,12 @@
         players:['أحمد','خالد','ناصر','فهد'],
         teamA:'فريق أ', teamB:'فريق ب',
         spyIdx:0, spyOut:0, spyTurn:0, spyShown:false, spyDone:false, spyRevealAll:false,
-        intruderIdx:0, intruderSpy:0, intruderTurn:0, intruderShown:false, intruderDone:false, intruderRevealAll:false,
+        intruderIdx:0, intruderSpy:0, intruderTurn:0, intruderShown:false, intruderDone:false,
+        intruderPhase:'roles', // roles | vote | guess | final
+        intruderVoteTurn:0, intruderVoteShown:false,
         intruderScores:{}, intruderVotes:{}, intruderVoteAwarded:false,
         intruderGuessChoices:[], intruderGuessPicked:null, intruderGuessAwarded:false,
+        intruderWordRevealed:false, intruderExitedOnce:false, intruderLastLog:null,
         mafiaRoles:[], mafiaTurn:0, mafiaShown:false, mafiaDone:false, mafiaRevealAll:false,
         likelyIdx:0, likelyVotes:{},
         category:'عامة', selected:0, scoreR:0, scoreG:0, grid:LETTERS.map((ch,i)=>({ch,owner:0,idx:i})), revealed:false,
@@ -290,7 +292,7 @@
     }
     function load(){
       try {
-        const raw = localStorage.getItem(KEY) || localStorage.getItem('sahra_v12_state');
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('sahra_v13_state');
         if (raw) return { ...defaultState(), ...JSON.parse(raw), tab:'home' };
       } catch {}
       return defaultState();
@@ -374,6 +376,7 @@
     };
     document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
       const tab = b.dataset.tab;
+      if (state.tab === 'intruder' && tab !== 'intruder') state.intruderExitedOnce = true;
       if (tab === 'qa' && QA_MAINTENANCE) { state.tab = 'qa'; render(); return; }
       state.tab = tab; syncRoomPush(); render();
     });
@@ -388,7 +391,10 @@
         <span></span>
       `;
       app.prepend(bar);
-      bar.querySelector('#backHome').onclick = ()=>{ state.tab='home'; syncRoomPush(); render(); };
+      bar.querySelector('#backHome').onclick = ()=>{
+        if (state.tab === 'intruder') state.intruderExitedOnce = true;
+        state.tab='home'; syncRoomPush(); render();
+      };
     }
 
     function playersBar(id){
@@ -471,13 +477,16 @@
       ensureIntruderScores();
       state.intruderIdx = Math.floor(Math.random()*INTRUDER_TOPICS.length);
       state.intruderSpy = Math.floor(Math.random()*state.players.length);
-      state.intruderTurn=0; state.intruderShown=false; state.intruderDone=false; state.intruderRevealAll=false;
+      state.intruderTurn=0; state.intruderShown=false; state.intruderDone=false;
+      state.intruderPhase='roles';
+      state.intruderVoteTurn=0; state.intruderVoteShown=false;
       state.intruderVotes = {};
       state.intruderVoteAwarded = false;
       const correctWord = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length].word;
       state.intruderGuessChoices = buildIntruderChoices(correctWord);
       state.intruderGuessPicked = null;
       state.intruderGuessAwarded = false;
+      state.intruderWordRevealed = false;
     }
     function renderIntruderLeaderboard(){
       ensureIntruderScores();
@@ -497,133 +506,166 @@
         </div>
       `;
     }
+    function renderIntruderPostExitLog(){
+      if (!state.intruderExitedOnce || !state.intruderLastLog) return '';
+      const log = state.intruderLastLog;
+      const entries = Object.entries(log.votes || {});
+      return `
+        <div class="box" style="text-align:right">
+          <b>سجل الجولة السابقة (ظهر بعد الخروج من الدخيل)</b>
+          <div class="muted" style="margin-top:4px">الكلمة السرية: <b style="color:var(--cyan)">${log.word}</b> | الدخيل: <b style="color:#ff9fb0">${log.spy}</b></div>
+          ${entries.length
+            ? entries.map(([voter,target])=>`<div class="lb-row"><span><b>${voter}</b> صوّت على</span><span>${target} ${target===log.spy?'✓':'✗'}</span></div>`).join('')
+            : '<div class="muted" style="margin-top:6px">لا توجد أصوات مسجلة.</div>'
+          }
+        </div>
+      `;
+    }
     function renderIntruder(app){
       ensureIntruderScores();
       if (state.intruderSpy >= state.players.length || !state.intruderGuessChoices.length) newIntruder();
       const t = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length];
       const spyName = state.players[state.intruderSpy];
-      const name = state.players[state.intruderTurn];
-      const isSpy = state.intruderTurn === state.intruderSpy;
       const voters = state.players.filter(p=>p !== spyName);
-      const allVoted = voters.every(p=>Boolean(state.intruderVotes[p]));
+
+      let stageHtml = '';
+      if (state.intruderPhase === 'roles') {
+        const name = state.players[state.intruderTurn];
+        const isSpy = state.intruderTurn === state.intruderSpy;
+        stageHtml = `
+          <div class="muted">مرّر الجوال إلى</div>
+          <div class="pass-name">${name}</div>
+          ${!state.intruderShown
+            ? `<button id="inShow" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري يا ${name}</button>`
+            : `<div class="secret-box">${isSpy
+                ? `<div class="secret-spy">أنت الدخيل</div><div class="muted">تلميحك: ${t.hint}</div>`
+                : `<div class="muted">الفئة: <b>${t.topic}</b> (الكلمة مخفية عن الشاشة حتى النهاية)</div>`
+              }</div>
+              <button id="inNext">${state.intruderTurn+1<state.players.length?'إخفاء وتسليم للي بعده':'بدء التصويت السري'}</button>`
+          }
+        `;
+      } else if (state.intruderPhase === 'vote') {
+        const voter = voters[state.intruderVoteTurn] || voters[0];
+        const picked = state.intruderVotes[voter];
+        stageHtml = `
+          <div class="muted">تصويت سري — لا أحد يعرف صوت الثاني</div>
+          <div class="pass-name">${voter}</div>
+          ${!state.intruderVoteShown
+            ? `<button id="inVoteShow" style="background:var(--gold);color:#111;padding:12px 22px">ابدأ تصويت ${voter}</button>`
+            : `
+              <div class="box" style="text-align:right">
+                <b>اختر مين الدخيل (بدون إظهار الأصوات للبقية):</b>
+                <div class="row" style="margin-top:10px">
+                  ${state.players.map(target=>`
+                    <button class="vote-pick ${picked===target?'active':''}" data-target="${target}">${target}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="row" style="justify-content:center;margin-top:12px">
+                <button id="inVoteNext" style="background:var(--gold);color:#111" ${!picked?'disabled':''}>
+                  ${state.intruderVoteTurn+1<voters.length?'إخفاء وتسليم للمصوّت التالي':'اعتماد الأصوات والانتقال لتخمين الدخيل'}
+                </button>
+              </div>
+            `
+          }
+        `;
+      } else if (state.intruderPhase === 'guess') {
+        stageHtml = `
+          <div class="pass-name">وقت ${spyName} (الدخيل) يخمن الكلمة</div>
+          <div class="muted">الكلمة السرية ما زالت مخفية. اختر من 8 كلمات (+2 لو صح، 0 لو غلط).</div>
+          <div class="guess-grid">
+            ${state.intruderGuessChoices.map((word,idx)=>`
+              <button class="guess-btn" data-idx="${idx}">${word}</button>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const guessOk = state.intruderGuessPicked === t.word;
+        stageHtml = `
+          <div class="pass-name">النتيجة النهائية</div>
+          <div class="secret-box">
+            <div class="muted">الكلمة السرية الآن:</div>
+            <div class="secret-main">${t.word}</div>
+            <div class="secret-spy" style="margin-top:8px">الدخيل: ${spyName}</div>
+            <div class="muted" style="margin-top:8px">
+              تخمين الدخيل: <b>${state.intruderGuessPicked || '—'}</b> (${guessOk ? '+2 نقاط ✓' : '0 نقطة ✗'})
+            </div>
+            <div class="muted" style="margin-top:4px">
+              تفاصيل «مين صوّت لمين» مخفية داخل الجلسة وتظهر بعد الخروج من الدخيل.
+            </div>
+          </div>
+          <div class="row" style="justify-content:center;margin-top:12px">
+            <button id="inNextRound" style="background:var(--gold);color:#111">جولة جديدة (نفس النقاط)</button>
+          </div>
+        `;
+      }
 
       app.innerHTML = `${playersBar('in')}
         <div class="row">
           <button id="inNew">جولة جديدة</button>
           <button id="inResetPts">تصفير النقاط</button>
-          <button id="inRev">${state.intruderRevealAll?'إخفاء':'كشف الدخيل'}</button>
         </div>
-        <div class="pass-stage">
-          ${!state.intruderDone ? `
-            <div class="muted">مرّر الجوال إلى</div>
-            <div class="pass-name">${name}</div>
-            ${!state.intruderShown
-              ? `<button id="inShow" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري يا ${name}</button>`
-              : `<div class="secret-box">${isSpy
-                  ? `<div class="secret-spy">أنت الدخيل</div><div class="muted">تلميحك: ${t.hint}</div>`
-                  : `<div class="secret-main">${t.word}</div><div class="muted">الفئة: ${t.topic}</div>`
-                }</div>
-                <button id="inNext">${state.intruderTurn+1<state.players.length?'إخفاء وتسليم للي بعده':'بدء التصويت وتخمين الدخيل'}</button>`
-            }
-          ` : `
-            <div class="pass-name">مرحلة التصويت والتخمين</div>
-            <div class="secret-box">
-              <div>الكلمة السرية: <b style="color:var(--cyan)">${t.word}</b></div>
-              ${state.intruderRevealAll ? `<div class="secret-spy">الدخيل هو: ${spyName}</div>` : ''}
-            </div>
-
-            <div class="box" style="text-align:right">
-              <b>1) تصويت اللاعبين على الدخيل (+1 لكل من يصيب):</b>
-              <div class="muted">اللي يختار ${spyName} ياخذ نقطة، واللي يغلط ما ياخذ شي.</div>
-              ${voters.map(voter=>`
-                <div class="row" style="margin-top:8px">
-                  <span style="min-width:85px"><b>${voter}:</b></span>
-                  ${state.players.map(target=>`
-                    <button class="vote-btn ${state.intruderVotes[voter]===target?'active':''}" data-voter="${voter}" data-target="${target}">${target}</button>
-                  `).join('')}
-                </div>
-              `).join('')}
-              <div class="row" style="margin-top:10px">
-                <button id="applyVotesBtn" style="background:var(--gold);color:#111" ${state.intruderVoteAwarded?'disabled':''}>
-                  ${state.intruderVoteAwarded?'تم احتساب نقاط التصويت ✓':'احتساب نقاط التصويت (+1)'}
-                </button>
-                ${!allVoted ? '<span class="muted">يمكنك الاحتساب بأي وقت أو بعد اكتمال التصويت</span>' : ''}
-              </div>
-            </div>
-
-            <div class="box" style="text-align:right">
-              <b>2) وقت ${spyName} (الدخيل) يخمن الكلمة (+2 نقاط):</b>
-              <div class="muted">اختر من 8 كلمات تابعة لنفس اللعبة — لو جبتها صح تاخذ نقطتين، ولو غلط صفر.</div>
-              <div class="guess-grid">
-                ${state.intruderGuessChoices.map(word=>{
-                  let cls = 'guess-btn';
-                  if (state.intruderGuessPicked) {
-                    if (word === t.word) cls += ' ok';
-                    else if (word === state.intruderGuessPicked) cls += ' bad';
-                  }
-                  return `<button class="${cls}" data-guess="${word}" ${state.intruderGuessPicked?'disabled':''}>${word}</button>`;
-                }).join('')}
-              </div>
-              ${state.intruderGuessPicked ? `
-                <div class="box" style="margin-top:10px">
-                  ${state.intruderGuessPicked === t.word
-                    ? `<b style="color:var(--ok)">كفو! ${spyName} جاب الكلمة صح (+2 نقاط)</b>`
-                    : `<b style="color:#ff9fb0">حظ أوفر! اختيارك (${state.intruderGuessPicked}) غير صحيح (0 نقطة)</b>`
-                  }
-                </div>
-              ` : ''}
-            </div>
-
-            <div class="row" style="justify-content:center;margin-top:12px">
-              <button id="inNextRound" style="background:var(--gold);color:#111">جولة جديدة (نفس النقاط)</button>
-            </div>
-          `}
-        </div>
+        <div class="pass-stage">${stageHtml}</div>
         ${renderIntruderLeaderboard()}
+        ${renderIntruderPostExitLog()}
       `;
 
       bindPlayers('in', newIntruder);
       document.getElementById('inNew')?.addEventListener('click',()=>{newIntruder();syncRoomPush();render();});
-      document.getElementById('inResetPts')?.addEventListener('click',()=>{state.intruderScores={};newIntruder();syncRoomPush();render();});
-      document.getElementById('inRev')?.addEventListener('click',()=>{state.intruderRevealAll=!state.intruderRevealAll;syncRoomPush();render();});
+      document.getElementById('inResetPts')?.addEventListener('click',()=>{state.intruderScores={};state.intruderLastLog=null;newIntruder();syncRoomPush();render();});
+
       document.getElementById('inShow')?.addEventListener('click',()=>{state.intruderShown=true;save();render();});
       document.getElementById('inNext')?.addEventListener('click',()=>{
         state.intruderShown=false;
-        if(state.intruderTurn+1<state.players.length) state.intruderTurn++;
-        else state.intruderDone=true;
+        if (state.intruderTurn+1 < state.players.length) {
+          state.intruderTurn++;
+        } else {
+          state.intruderPhase = 'vote';
+          state.intruderVoteTurn = 0;
+          state.intruderVoteShown = false;
+        }
         syncRoomPush(); render();
       });
 
-      app.querySelectorAll('.vote-btn').forEach(btn=>{
+      document.getElementById('inVoteShow')?.addEventListener('click',()=>{state.intruderVoteShown=true;save();render();});
+      app.querySelectorAll('.vote-pick').forEach(btn=>{
         btn.onclick = ()=>{
-          if (state.intruderVoteAwarded) return;
-          state.intruderVotes[btn.dataset.voter] = btn.dataset.target;
-          syncRoomPush(); render();
+          const voter = voters[state.intruderVoteTurn];
+          state.intruderVotes[voter] = btn.dataset.target;
+          save(); render();
         };
       });
-
-      document.getElementById('applyVotesBtn')?.addEventListener('click',()=>{
-        if (state.intruderVoteAwarded) return;
-        voters.forEach(voter=>{
-          if (state.intruderVotes[voter] === spyName) {
-            state.intruderScores[voter] = (state.intruderScores[voter] || 0) + 1;
+      document.getElementById('inVoteNext')?.addEventListener('click',()=>{
+        const voter = voters[state.intruderVoteTurn];
+        if (!state.intruderVotes[voter]) return;
+        state.intruderVoteShown = false;
+        if (state.intruderVoteTurn+1 < voters.length) {
+          state.intruderVoteTurn++;
+        } else {
+          if (!state.intruderVoteAwarded) {
+            voters.forEach(v=>{
+              if (state.intruderVotes[v] === spyName) {
+                state.intruderScores[v] = (state.intruderScores[v] || 0) + 1;
+              }
+            });
+            state.intruderVoteAwarded = true;
           }
-        });
-        state.intruderVoteAwarded = true;
-        state.intruderRevealAll = true;
+          state.intruderPhase = 'guess';
+        }
         syncRoomPush(); render();
       });
 
       app.querySelectorAll('.guess-btn').forEach(btn=>{
         btn.onclick = ()=>{
-          if (state.intruderGuessPicked) return;
-          const picked = btn.dataset.guess;
+          const picked = state.intruderGuessChoices[+btn.dataset.idx];
           state.intruderGuessPicked = picked;
           if (!state.intruderGuessAwarded && picked === t.word) {
             state.intruderScores[spyName] = (state.intruderScores[spyName] || 0) + 2;
             state.intruderGuessAwarded = true;
           }
-          state.intruderRevealAll = true;
+          state.intruderWordRevealed = true;
+          state.intruderPhase = 'final';
+          state.intruderLastLog = { word: t.word, spy: spyName, votes: { ...state.intruderVotes }, guess: picked };
           syncRoomPush(); render();
         };
       });
