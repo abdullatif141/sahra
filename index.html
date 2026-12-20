@@ -51,10 +51,24 @@
     .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     input, select {
       background:var(--card2); color:var(--txt); border:1px solid var(--line);
-      border-radius:10px; padding:9px 12px; font-size:.9rem;
+      border-radius:10px; padding:9px 12px; font-size:.9rem; min-width:130px;
     }
     .box { background:var(--card2); border:1px dashed #394566; border-radius:12px; padding:14px; margin-top:12px; }
     .muted { color:var(--muted); font-size:.88rem; }
+
+    /* لوبي الصفحة الرئيسية */
+    .lobby-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .lobby-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+    .game-card {
+      text-align:right; display:flex; flex-direction:column; justify-content:space-between; gap:10px;
+      background:linear-gradient(180deg,#182035,#0d111b); border:1px solid var(--line);
+      border-radius:16px; padding:16px; transition:border-color .2s, transform .15s;
+    }
+    .game-card:hover { border-color:var(--gold); transform:translateY(-2px); }
+    .game-title { font-size:1.12rem; font-weight:900; color:var(--gold); }
+    .game-meta { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    .play-chip { background:var(--gold); color:#090b10; padding:5px 10px; border-radius:8px; font-weight:900; font-size:.82rem; }
+
     .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:12px 0; }
     .cell { aspect-ratio:1; display:grid; place-items:center; font-size:1.25rem; font-weight:800; border-radius:12px; background:var(--card2); border:1px solid var(--line); }
     .cell.sel { outline:2px solid var(--gold); }
@@ -63,7 +77,6 @@
     .feud-list { display:grid; gap:8px; margin-top:10px; }
     .feud-item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--card); border:1px solid var(--line); font-weight:700; }
 
-    /* جرس فاميلي فيود */
     .buzzer-dock {
       margin-top:14px; padding:14px; border-radius:16px;
       background:linear-gradient(180deg,#182035,#0c101b);
@@ -115,6 +128,7 @@
         <span class="badge">جلسة واحدة • جوال أو شاشة</span>
       </div>
       <div class="tabs" id="tabs">
+        <button data-tab="home">الرئيسية</button>
         <button data-tab="letters">حروف</button>
         <button data-tab="feud">فاميلي فيود</button>
         <button data-tab="fast5">سريعة (5ث)</button>
@@ -140,7 +154,6 @@
     <div class="panel" id="app"></div>
   </div>
 
-  <!-- نافذة الدعم -->
   <div class="modal-bg" id="supportModal">
     <div class="modal">
       <div class="row" style="justify-content:space-between">
@@ -152,7 +165,7 @@
         <button class="amt" data-amt="10">10</button>
         <button class="amt" data-amt="25">25</button>
         <button class="amt" data-amt="50">50</button>
-        <input id="customAmt" type="number" min="1" value="25" style="width:95px" />
+        <input id="customAmt" type="number" min="1" value="25" style="width:95px;min-width:0" />
       </div>
       <div class="row" style="margin-top:12px">
         <button id="copySupportBtn" style="flex:1;background:var(--gold);color:#090b10">نسخ ملخص الدعم</button>
@@ -162,6 +175,18 @@
   </div>
 
   <script>
+    const GAMES = [
+      { id:'letters', title:'حروف', desc:'شبكة حروف لفريقين مع فئات وأسئلة سريعة.', tag:'فريقين' },
+      { id:'feud', title:'فاميلي فيود', desc:'تخمين الإجابات الأعلى مع جرس أسرع فريق.', tag:'أ vs ب' },
+      { id:'fast5', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة تحت مؤقت 5 ثوانٍ.', tag:'مؤقت' },
+      { id:'qa', title:'سين جيم', desc:'أسئلة منوعة في الثقافة والتاريخ والعلوم.', tag:'نقاط' },
+      { id:'headsup', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tag:'شاشة/جوال' },
+      { id:'intruder', title:'الدخيل', desc:'اكتشف اللاعب اللي معه تلميح مختلف.', tag:'3-12 لاعب' },
+      { id:'mafia', title:'مافيا', desc:'توزيع أدوار سري للنقاش والتصويت.', tag:'4-16 لاعب' },
+      { id:'spy', title:'برا السالفة', desc:'اعرف مين ما يعرف المكان الحقيقي.', tag:'3-10 لاعب' },
+      { id:'likely', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tag:'حتى 12' }
+    ];
+
     const LETTERS = ['أ','ب','ت','ث','ج','ح','خ','د','ذ','ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق','ك','ل','م','ن'];
     const FALLBACK_BANK = {
       'كرة القدم': { 'م': { q:'نادي سعودي لقبّه الزعيم؟', a:'الهلال' }, 'ب': { q:'نادي إسباني ملعبه كامب نو؟', a:'برشلونة' } },
@@ -196,7 +221,7 @@
       { word:'المقهى', hint:'قهوة وحلى وسوالف' }
     ];
 
-    const KEY = 'sahra_v6_state';
+    const KEY = 'sahra_v7_state';
     const BUZZ_KEY = 'sahra_feud_buzz';
     const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
@@ -210,7 +235,7 @@
     function load(){
       try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch {}
       return {
-        view:'auto', tab:'letters', category:'عامة', selected:0, scoreR:0, scoreG:0,
+        view:'auto', tab:'home', category:'عامة', selected:0, scoreR:0, scoreG:0,
         grid: LETTERS.map((ch,i)=>({ch,owner:0,idx:i})), revealed:false,
         feudIdx:0, feudRev:[], feudStrikes:0, feudScoreA:0, feudScoreB:0, feudBuzzer:null,
         fastIdx:0,
@@ -294,7 +319,6 @@
       }
     }).catch(()=>{});
 
-    // الدعم
     const modal = document.getElementById('supportModal');
     document.getElementById('openSupport').onclick = () => modal.classList.add('open');
     document.getElementById('closeSupport').onclick = () => modal.classList.remove('open');
@@ -308,7 +332,6 @@
       msg.textContent = `تم نسخ "${text}". تقدر تضيف رابط دفع لاحقاً من الكود.`;
     };
 
-    // التبويبات
     document.querySelectorAll('#tabs button').forEach(b=>{
       b.onclick = ()=>{ state.tab = b.dataset.tab; save(); render(); };
     });
@@ -317,13 +340,53 @@
       clearInterval(fastTimer); clearInterval(headsTimer); clearInterval(feudTimer); clearInterval(intruderTimer);
     }
 
+    function backBar(app){
+      if (state.tab === 'home') return;
+      const bar = document.createElement('div');
+      bar.className = 'row';
+      bar.style.marginBottom = '12px';
+      bar.innerHTML = `<button id="backHomeBtn">← الرئيسية (اختيار الألعاب)</button>`;
+      app.prepend(bar);
+      bar.querySelector('#backHomeBtn').onclick = ()=>{ state.tab = 'home'; save(); render(); };
+    }
+
     function render(){
       stopAllTimers();
       applyViewMode();
       document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===state.tab));
       const app = document.getElementById('app');
-      const map = { letters:renderLetters, feud:renderFeud, fast5:renderFast5, qa:renderQA, headsup:renderHeadsUp, intruder:renderIntruder, mafia:renderMafia, spy:renderSpy, likely:renderLikely };
-      (map[state.tab] || renderLetters)(app);
+      const map = { home:renderHome, letters:renderLetters, feud:renderFeud, fast5:renderFast5, qa:renderQA, headsup:renderHeadsUp, intruder:renderIntruder, mafia:renderMafia, spy:renderSpy, likely:renderLikely };
+      (map[state.tab] || renderHome)(app);
+      backBar(app);
+    }
+
+    function renderHome(app){
+      app.innerHTML = `
+        <div class="lobby-head">
+          <div>
+            <h2 style="margin:0;color:var(--gold)">اختر اللعبة</h2>
+            <div class="muted">9 ألعاب جماعية جاهزة للجلسة — اضغط أي بطاقة للدخول</div>
+          </div>
+          <button id="quickFeud">جرس فاميلي فيود</button>
+        </div>
+        <div class="lobby-grid">
+          ${GAMES.map(g=>`
+            <button class="game-card" data-go="${g.id}">
+              <div>
+                <div class="game-title">${g.title}</div>
+                <div class="muted" style="margin-top:6px">${g.desc}</div>
+              </div>
+              <div class="game-meta">
+                <span class="pill">${g.tag}</span>
+                <span class="play-chip">ابدأ</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>`;
+      app.querySelectorAll('.game-card').forEach(c=>{
+        c.onclick = ()=>{ state.tab = c.dataset.go; save(); render(); };
+      });
+      document.getElementById('quickFeud').onclick = ()=>{ state.tab = 'feud'; save(); render(); };
     }
 
     function renderLetters(app){
@@ -532,7 +595,7 @@
       app.innerHTML = `
         <div class="row">
           <label class="muted">اللاعبون (3 - 12):</label>
-          <input id="iCnt" type="number" min="3" max="12" value="${state.intruderCount}" style="width:76px" />
+          <input id="iCnt" type="number" min="3" max="12" value="${state.intruderCount}" style="width:76px;min-width:0" />
           <button id="iNew">جولة جديدة</button>
           <button id="iRev">${state.intruderReveal?'إخفاء الكشف':'كشف الدخيل'}</button>
           <button id="iTimer">مؤقت نقاش (90ث)</button>
@@ -565,7 +628,7 @@
     }
 
     function renderMafia(app){
-      app.innerHTML = `<div class="row"><label class="muted">اللاعبون (4 - 16):</label><input id="mC" type="number" min="4" max="16" value="${state.mafiaCount}" style="width:80px"/><button id="mD">توزيع</button><button id="mH">${state.mafiaHide?'كشف':'إخفاء'}</button></div>
+      app.innerHTML = `<div class="row"><label class="muted">اللاعبون (4 - 16):</label><input id="mC" type="number" min="4" max="16" value="${state.mafiaCount}" style="width:80px;min-width:0"/><button id="mD">توزيع</button><button id="mH">${state.mafiaHide?'كشف':'إخفاء'}</button></div>
         <div class="cards">${state.mafiaRoles.map((r,i)=>`<div class="pcard"><b>لاعب ${i+1}</b><span class="pill">${state.mafiaHide?'مخفي':r}</span></div>`).join('')}</div>`;
       document.getElementById('mD').onclick=()=>{
         const raw = +document.getElementById('mC').value || 8;
@@ -581,7 +644,7 @@
 
     function renderSpy(app){
       const places=['مقهى','مطار','ملعب','مستشفى','سوق','سينما','استراحة'];
-      app.innerHTML = `<div class="row"><label class="muted">اللاعبون (3 - 10):</label><input id="sC" type="number" min="3" max="10" value="${state.spyCount}" style="width:80px"/><button id="sD">جولة</button><button id="sH">${state.spyHide?'كشف':'إخفاء'}</button></div>
+      app.innerHTML = `<div class="row"><label class="muted">اللاعبون (3 - 10):</label><input id="sC" type="number" min="3" max="10" value="${state.spyCount}" style="width:80px;min-width:0"/><button id="sD">جولة</button><button id="sH">${state.spyHide?'كشف':'إخفاء'}</button></div>
         <div class="box">المكان: <b>${state.spyHide?'مخفي':(state.spyPlace||'—')}</b><div class="cards">${state.spyPlace?Array.from({length:state.spyCount},(_,i)=>`<div class="pcard"><b>لاعب ${i+1}</b><span class="pill">${state.spyHide?'مخفي':(i===state.spyIdx?'برا السالفة':'داخل السالفة')}</span></div>`).join(''):''}</div></div>`;
       document.getElementById('sD').onclick=()=>{state.spyCount=Math.min(10,Math.max(3,+document.getElementById('sC').value||6));state.spyPlace=places[Math.floor(Math.random()*places.length)];state.spyIdx=Math.floor(Math.random()*state.spyCount);state.spyHide=true;save();render();};
       document.getElementById('sH').onclick=()=>{state.spyHide=!state.spyHide;save();render();};
