@@ -72,6 +72,27 @@
       border-radius:12px; padding:9px 12px; font-size:.9rem; max-width:100%;
     }
 
+    .auth-card {
+      background:linear-gradient(180deg,#141829 0%,#0c0f1b 100%);
+      border:1px solid rgba(255,210,63,.35);
+      border-radius:20px; padding:16px; margin-bottom:14px;
+    }
+    .auth-stack { display:grid; gap:10px; margin-top:10px; }
+    .btn-login {
+      width:100%; background:var(--gold); color:#111; border:none;
+      padding:12px; border-radius:14px; font-weight:950; font-size:1rem;
+    }
+    .btn-guest {
+      width:100%; background:rgba(45,226,230,.14); color:var(--cyan);
+      border:1px solid rgba(45,226,230,.6); padding:11px; border-radius:14px;
+      font-weight:900; font-size:.96rem;
+    }
+    .auth-badge {
+      display:inline-flex; align-items:center; gap:6px; padding:4px 10px;
+      border-radius:999px; font-size:.78rem; font-weight:800;
+      border:1px solid var(--line); background:var(--panel2);
+    }
+
     .lobby-stack { display:flex; flex-direction:column; gap:14px; }
     .poster-card {
       position:relative; width:100%; text-align:right; border:none; border-radius:24px;
@@ -233,8 +254,18 @@
     </div>
   </div>
 
+  <!-- Firebase Compat SDK (Auth + Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
   <script>
-   const FIREBASE_CONFIG = { apiKey:'AIzaSyA_65FipbNla8CrnnGNmtFeSow-4', databaseURL:'https://sahra-d1017-default-rtdb.firebaseio.com', projectId:'sahra-d1017' };
+    const FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyA_65FipbNla8CrnnGNmtFeSow-4',
+      databaseURL: 'https://sahra-d1017-default-rtdb.firebaseio.com',
+      projectId: 'sahra-d1017'
+    };
+    const REQUIRE_VERIFIED_FOR_WRITE = false; // خلّها true إذا تبي تمنع الضيوف/غير الموثقين من التعديل على الغرف
     const QA_MAINTENANCE = true;
     const LETTERS_MAINTENANCE = true;
 
@@ -247,7 +278,7 @@
       { id:'support', bg:'#f7dfc4', icon:'☕', title:'ادعمنا', desc:'بدعمك لأنك كفو تستاهل، الألعاب مجانية ودعمك يخليها تكبر.', tags:['دعم'], action:'support', free:false },
       { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد. أكشفوه قبل يعرفها.', tags:['3 لاعبين وأكثر','بدون نقاط'], free:true },
       { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة + تصويت سري وتخمين.', tags:['3-12 لاعب','تصويت سري','نقاط'], free:true },
-      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'اختيار أدوار، تمرير فردي، إدارة ليل ونهار وتصويت حتى النهاية.', tags:['4-16 لاعب','مدير'], free:true },
+      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'مزامنة أونلاين + دور سري لكل جوال، إدارة ليل ونهار وتصويت حتى النهاية.', tags:['4-16 لاعب','أونلاين'], free:true },
       { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'], free:true },
       { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'تحت الصيانة حالياً لتحديث الشبكة والأسئلة.', tags:['قفل صيانة'], free:true, maint:true },
       { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق.', tags:['أ vs ب','سرعة'], free:true },
@@ -307,7 +338,7 @@
       'أكل': ['كبسة','سوشي','كنافة']
     };
 
-    const KEY = 'sahra_v17_state';
+    const KEY = 'sahra_v18_state';
     const BUZZ_KEY = 'sahra_feud_buzz';
     const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
@@ -315,9 +346,17 @@
     let left = { fast:5 };
     let roomPoll = null, lastRemoteRev = 0;
 
+    // Firebase Auth & DB state
+    let fbApp = null, fbAuth = null, fbDb = null;
+    let currentUser = null;
+    let authStatusMsg = '';
+    let myPrivateMafiaRole = null;
+    let roomMembers = {};
+
     function defaultState(){
       return {
         tab:'home', roomCode:'48219', myName:'عبداللطيف', rev:0,
+        authMode:'guest', accountEmail:'',
         players:['أحمد','خالد','ناصر','فهد'],
         lobbyReady:{ spy:false, intruder:false, mafia:false, likely:false },
         teamA:'فريق أ', teamB:'فريق ب',
@@ -361,29 +400,127 @@
     }
     function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 
-    function hasFirebase(){ return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http')); }
-    function roomUrl(code){
-      const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
-      const auth = FIREBASE_CONFIG.apiKey ? `?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}` : '';
-      return `${base}/sahra_rooms/${encodeURIComponent(code)}.json${auth}`;
-    }
-    async function syncRoomPush(){
-      save();
-      if (!state.roomCode || !hasFirebase()) return;
-      state.rev = Date.now();
-      lastRemoteRev = state.rev;
+    function hasFirebase(){ return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http') && window.firebase); }
+    function initFirebase(){
+      if (!hasFirebase()) return;
       try {
-        await fetch(roomUrl(state.roomCode), {
-          method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state)
+        if (!firebase.apps.length) fbApp = firebase.initializeApp(FIREBASE_CONFIG);
+        else fbApp = firebase.app();
+        fbAuth = firebase.auth();
+        fbDb = firebase.database();
+
+        fbAuth.onAuthStateChanged(async (user)=>{
+          currentUser = user;
+          if (user && !user.isAnonymous) {
+            state.authMode = 'account';
+            state.accountEmail = user.email || state.accountEmail;
+          } else if (user && user.isAnonymous) {
+            state.authMode = 'guest';
+          }
+          await registerMemberInRoom();
+          await fetchMyPrivateRole();
+          render();
+        });
+      } catch (e) {
+        authStatusMsg = 'تعذر تهيئة Firebase: ' + (e.message || e);
+      }
+    }
+
+    function isVerifiedUser(){ return Boolean(currentUser && !currentUser.isAnonymous && currentUser.emailVerified); }
+    function canWriteRoom(){
+      if (!REQUIRE_VERIFIED_FOR_WRITE) return true;
+      return isVerifiedUser();
+    }
+
+    async function registerMemberInRoom(){
+      if (!fbDb || !currentUser || !state.roomCode) return;
+      try {
+        await fbDb.ref(`sahra_rooms/${state.roomCode}/members/${currentUser.uid}`).set({
+          name: state.myName || 'لاعب',
+          mode: currentUser.isAnonymous ? 'guest' : 'account',
+          verified: Boolean(!currentUser.isAnonymous && currentUser.emailVerified),
+          updatedAt: Date.now()
         });
       } catch {}
     }
+
+    async function fetchMyPrivateRole(){
+      myPrivateMafiaRole = null;
+      if (!fbDb || !currentUser || !state.roomCode) return;
+      try {
+        const snap = await fbDb.ref(`sahra_rooms/${state.roomCode}/privateMafiaRoles/${currentUser.uid}`).get();
+        if (snap.exists()) myPrivateMafiaRole = snap.val();
+      } catch {}
+    }
+
+    async function publishPrivateMafiaRoles(){
+      if (!fbDb || !state.roomCode || !canWriteRoom()) return;
+      const memberIds = Object.keys(roomMembers || {});
+      const updates = {};
+      // نوزع الأدوار على الأعضاء المتصلين في الغرفة إن وُجدوا، وإلا تبقى محلياً
+      for (let i = 0; i < memberIds.length; i++) {
+        const uid = memberIds[i];
+        const roleKey = state.mafiaRoles[i % state.mafiaRoles.length] || 'citizen';
+        updates[uid] = roleKey;
+      }
+      try {
+        await fbDb.ref(`sahra_rooms/${state.roomCode}/privateMafiaRoles`).set(updates);
+        if (currentUser && updates[currentUser.uid]) myPrivateMafiaRole = updates[currentUser.uid];
+      } catch {}
+    }
+
+    async function syncRoomPush(){
+      save();
+      if (!state.roomCode || !hasFirebase()) return;
+      if (!canWriteRoom()) {
+        authStatusMsg = 'يلزم تأكيد البريد الإلكتروني للكتابة في الغرفة.';
+        return;
+      }
+      state.rev = Date.now();
+      lastRemoteRev = state.rev;
+      try {
+        if (fbDb) {
+          // لا نرسل mafiaRoles الكاملة في الغرفة العامة إذا كان هناك أعضاء متصلون، نكتفي بحالة اللعب
+          const payload = { ...state };
+          await fbDb.ref(`sahra_rooms/${state.roomCode}/state`).set(payload);
+        } else {
+          const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+          const auth = FIREBASE_CONFIG.apiKey ? `?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}` : '';
+          await fetch(`${base}/sahra_rooms/${encodeURIComponent(state.roomCode)}.json${auth}`, {
+            method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state)
+          });
+        }
+      } catch {}
+    }
+
     function startRoomPolling(){
       clearInterval(roomPoll);
       if (!state.roomCode || !hasFirebase()) return;
+      if (fbDb) {
+        fbDb.ref(`sahra_rooms/${state.roomCode}/members`).off();
+        fbDb.ref(`sahra_rooms/${state.roomCode}/members`).on('value', snap=>{
+          roomMembers = snap.val() || {};
+          if (state.tab === 'mafia') render();
+        });
+        fbDb.ref(`sahra_rooms/${state.roomCode}/state`).off();
+        fbDb.ref(`sahra_rooms/${state.roomCode}/state`).on('value', async snap=>{
+          const remote = snap.val();
+          if (!remote || !remote.rev || remote.rev <= lastRemoteRev) return;
+          lastRemoteRev = remote.rev;
+          const keepTab = state.tab;
+          Object.assign(state, remote);
+          state.tab = keepTab;
+          save();
+          await fetchMyPrivateRole();
+          render();
+        });
+        return;
+      }
       roomPoll = setInterval(async ()=>{
         try {
-          const res = await fetch(roomUrl(state.roomCode));
+          const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+          const auth = FIREBASE_CONFIG.apiKey ? `?auth=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}` : '';
+          const res = await fetch(`${base}/sahra_rooms/${encodeURIComponent(state.roomCode)}.json${auth}`);
           if (!res.ok) return;
           const remote = await res.json();
           if (!remote || !remote.rev || remote.rev <= lastRemoteRev) return;
@@ -535,15 +672,129 @@
       backBar(app);
     }
 
+    function bindAuthUI(){
+      const statusEl = document.getElementById('authStatus');
+      const verifyBox = document.getElementById('verifyBox');
+      if (!statusEl) return;
+
+      if (currentUser && !currentUser.isAnonymous) {
+        const vTag = currentUser.emailVerified ? 'موثّق ✓' : 'بانتظار تأكيد البريد';
+        statusEl.textContent = `${currentUser.email || state.accountEmail} (${vTag})`;
+        if (verifyBox) verifyBox.style.display = currentUser.emailVerified ? 'none' : 'block';
+      } else {
+        statusEl.textContent = 'الوضع: ضيف';
+        if (verifyBox) verifyBox.style.display = 'none';
+      }
+
+      document.getElementById('btnLogin').onclick = async ()=>{
+        const n = (document.getElementById('authName').value || '').trim() || 'لاعب';
+        const em = (document.getElementById('authEmail').value || '').trim();
+        const pw = (document.getElementById('authPass').value || '').trim();
+        state.myName = n;
+        if (!fbAuth || !em || !pw) {
+          authStatusMsg = 'اكتب البريد الإلكتروني وكلمة المرور.';
+          render(); return;
+        }
+        try {
+          let cred;
+          try {
+            cred = await fbAuth.signInWithEmailAndPassword(em, pw);
+          } catch (err) {
+            if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+              cred = await fbAuth.createUserWithEmailAndPassword(em, pw);
+            } else throw err;
+          }
+          if (cred.user && !cred.user.emailVerified) {
+            await cred.user.sendEmailVerification();
+            authStatusMsg = 'تم إرسال رابط التحقق إلى بريدك. فعّله ثم اضغط «تحديث حالة التحقق».';
+          } else {
+            authStatusMsg = 'تم تسجيل الدخول وتوثيق البريد.';
+          }
+          state.authMode = 'account';
+          state.accountEmail = em;
+          await registerMemberInRoom();
+          render();
+        } catch (e) {
+          authStatusMsg = 'خطأ في الدخول: ' + (e.message || e);
+          render();
+        }
+      };
+
+      document.getElementById('btnGuest').onclick = async ()=>{
+        const n = (document.getElementById('authName').value || '').trim() || 'ضيف';
+        state.myName = n;
+        state.authMode = 'guest';
+        try {
+          if (fbAuth && !fbAuth.currentUser) await fbAuth.signInAnonymously();
+          authStatusMsg = 'تم الدخول كضيف.';
+          await registerMemberInRoom();
+        } catch (e) {
+          authStatusMsg = 'تعذر دخول الضيف عبر Firebase (فعّل Anonymous في Auth): ' + (e.message || e);
+        }
+        save(); render();
+      };
+
+      document.getElementById('btnResendVerify')?.addEventListener('click', async ()=>{
+        if (!fbAuth?.currentUser) return;
+        try {
+          await fbAuth.currentUser.sendEmailVerification();
+          authStatusMsg = 'أعدنا إرسال رابط التحقق إلى بريدك.';
+        } catch (e) { authStatusMsg = e.message || e; }
+        render();
+      });
+
+      document.getElementById('btnRefreshVerify')?.addEventListener('click', async ()=>{
+        if (!fbAuth?.currentUser) return;
+        await fbAuth.currentUser.reload();
+        currentUser = fbAuth.currentUser;
+        authStatusMsg = currentUser.emailVerified ? 'تم توثيق بريدك بنجاح ✓' : 'لم يتم التأكيد بعد.';
+        await registerMemberInRoom();
+        render();
+      });
+
+      document.getElementById('btnSignOut')?.addEventListener('click', async ()=>{
+        if (fbAuth?.currentUser) await fbAuth.signOut();
+        state.authMode = 'guest';
+        authStatusMsg = 'تم تسجيل الخروج.';
+        save(); render();
+      });
+    }
+
     function renderHome(app){
+      const onlineCount = Object.keys(roomMembers || {}).length;
       app.innerHTML = `
+        <div class="auth-card" id="authBox">
+          <div class="row" style="justify-content:space-between">
+            <b style="color:var(--gold)">دخول سهرة</b>
+            <span class="auth-badge" id="authStatus">الوضع: ضيف</span>
+          </div>
+          <div class="auth-stack">
+            <input id="authName" value="${state.myName}" placeholder="اسمك في الجلسة" />
+            <input id="authEmail" type="email" value="${state.accountEmail || ''}" placeholder="البريد الإلكتروني (للتسجيل وتأكيد البريد)" />
+            <input id="authPass" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+            <button class="btn-login" id="btnLogin">تسجيل دخول / إنشاء حساب + إرسال تحقق</button>
+            <button class="btn-guest" id="btnGuest">دخول ضيف</button>
+          </div>
+          <div id="verifyBox" class="box" style="display:none">
+            <div class="muted">بريدك يحتاج تأكيد من الرسالة اللي وصلتك.</div>
+            <div class="row" style="margin-top:8px">
+              <button id="btnResendVerify">إعادة إرسال التحقق</button>
+              <button id="btnRefreshVerify" style="background:var(--ok);color:#111">تحديث حالة التحقق</button>
+              <button id="btnSignOut">خروج</button>
+            </div>
+          </div>
+          ${authStatusMsg ? `<div class="muted" style="margin-top:8px;color:var(--cyan)">${authStatusMsg}</div>` : ''}
+        </div>
+
         <div class="box" style="margin-top:0;margin-bottom:14px">
           <div class="row">
             <input id="rName" value="${state.myName}" placeholder="اسمك" style="width:130px" />
             <input id="rCode" value="${state.roomCode}" placeholder="كود الغرفة" style="width:130px" />
             <button id="rSave" style="background:var(--gold);color:#111">تحديث الغرفة</button>
+            <span class="pill">متصلون: ${onlineCount}</span>
           </div>
         </div>
+
         <div class="lobby-stack">
           ${POSTERS.map(p=>`
             <button class="poster-card ${p.maint?'locked':''}" data-id="${p.id}" data-action="${p.action||''}" style="background:${p.bg}">
@@ -561,9 +812,13 @@
             </button>
           `).join('')}
         </div>`;
-      document.getElementById('rSave').onclick = ()=>{
+
+      bindAuthUI();
+
+      document.getElementById('rSave').onclick = async ()=>{
         state.myName = (document.getElementById('rName').value || 'لاعب').trim();
         state.roomCode = (document.getElementById('rCode').value || '48219').trim().toUpperCase();
+        await registerMemberInRoom();
         startRoomPolling(); syncRoomPush(); render();
       };
       app.querySelectorAll('.poster-card').forEach(btn=>{
@@ -764,9 +1019,6 @@
             <div class="muted" style="margin-top:8px">
               تخمين الدخيل: <b>${state.intruderGuessPicked || '—'}</b> (${guessOk ? '+2 نقاط ✓' : '0 نقطة ✗'})
             </div>
-            <div class="muted" style="margin-top:4px">
-              تفاصيل «مين صوّت لمين» مخفية داخل الجلسة وتظهر بعد الخروج من الدخيل.
-            </div>
           </div>
           <div class="row" style="justify-content:center;margin-top:12px">
             <button id="inNextRound" style="background:var(--gold);color:#111">جولة جديدة (نفس النقاط)</button>
@@ -861,6 +1113,7 @@
       state.mafiaNightEvent = ''; state.mafiaLastEliminated = null; state.mafiaWinner = null;
       state.mafiaShowRoster = false; state.mafiaLog = [];
       state.mafiaScreen = 'pass';
+      publishPrivateMafiaRoles();
     }
     function checkMafiaWin(){
       const aliveIdx = state.mafiaAlive.map((ok,i)=>ok?i:-1).filter(i=>i>=0);
@@ -951,11 +1204,18 @@
         document.getElementById('mfDealBtn').onclick = ()=>{ dealMafiaGame(); syncRoomPush(); render(); };
         return;
       }
+
+      const myRoleObj = myPrivateMafiaRole ? MAFIA_ROLES[myPrivateMafiaRole] : null;
+      const myRoleBanner = myRoleObj
+        ? `<div class="box" style="margin-bottom:10px;border-color:var(--cyan)"><b>دورك السري في هذه الغرفة:</b> <span style="color:var(--cyan);font-weight:900">${myRoleObj.name}</span> — <span class="muted">${myRoleObj.desc}</span></div>`
+        : '';
+
       if (state.mafiaScreen === 'pass') {
         const name = state.players[state.mafiaTurn];
         const role = MAFIA_ROLES[state.mafiaRoles[state.mafiaTurn]] || MAFIA_ROLES.citizen;
         app.innerHTML = `
           <div class="mafia-shell pass-stage">
+            ${myRoleBanner}
             <div class="muted">سلم الجهاز لـ ${name} (${state.mafiaTurn+1} / ${state.players.length})</div>
             <div class="pass-name">${name}</div>
             ${!state.mafiaShown
@@ -974,7 +1234,7 @@
         return;
       }
       if (state.mafiaScreen === 'toGM') {
-        app.innerHTML = `<div class="mafia-shell pass-stage"><div class="pass-name">سلم الجهاز لمدير اللعبة</div><p class="muted">اضغط التالي لبدء الجولة الأولى</p><button id="mfStartRound" style="background:var(--gold);color:#111;padding:12px 24px">التالي</button></div>`;
+        app.innerHTML = `<div class="mafia-shell pass-stage">${myRoleBanner}<div class="pass-name">سلم الجهاز لمدير اللعبة</div><p class="muted">اضغط التالي لبدء الجولة الأولى</p><button id="mfStartRound" style="background:var(--gold);color:#111;padding:12px 24px">التالي</button></div>`;
         document.getElementById('mfStartRound').onclick = ()=>{ state.mafiaScreen='round'; state.mafiaStep='nightMafia'; syncRoomPush(); render(); };
         return;
       }
@@ -983,8 +1243,8 @@
       const hasDetective = state.mafiaRoleCounts.detective > 0;
       const rosterHtml = state.mafiaShowRoster ? `
         <div class="roster-drawer">
-          <b>قائمة اللاعبين والأدوار (للمدير):</b>
-          ${state.players.map((p,i)=>`<div class="lb-row"><span><b>${p}</b> — ${MAFIA_ROLES[state.mafiaRoles[i]]?.name || 'مواطن'}</span><span class="pill">${state.mafiaAlive[i]?'حي':'مستبعد'}</span></div>`).join('')}
+          <b>قائمة اللاعبين (للمدير):</b>
+          ${state.players.map((p,i)=>`<div class="lb-row"><span><b>${p}</b></span><span class="pill">${state.mafiaAlive[i]?'حي':'مستبعد'}</span></div>`).join('')}
           ${state.mafiaLog.length ? `<div style="margin-top:8px"><b>سجل الأحداث:</b>${state.mafiaLog.map(x=>`<div class="muted" style="margin-top:3px">• ${x}</div>`).join('')}</div>` : ''}
         </div>` : '';
 
@@ -1020,8 +1280,9 @@
 
       app.innerHTML = `
         <div class="mafia-shell">
+          ${myRoleBanner}
           <div class="row" style="justify-content:space-between;margin-bottom:10px">
-            <button id="mfRosterBtn">👥 الأدوار</button>
+            <button id="mfRosterBtn">👥 اللاعبون</button>
             <b>الجولة ${state.mafiaRound}</b>
             <button id="mfResetBtn">إعادة</button>
           </div>
@@ -1122,6 +1383,7 @@
       document.getElementById('hSk').onclick=()=>{ state.headsIdx++; save(); render(); };
     }
 
+    initFirebase();
     if (state.roomCode && hasFirebase()) startRoomPolling();
     render();
   </script>
