@@ -54,11 +54,6 @@
     .ad-title { font-size:1.2rem; font-weight:900; }
     .ad-sub { color:#d2d6e6; font-size:.88rem; margin-top:3px; }
 
-    .top-nav {
-      display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between;
-      background:var(--panel2); border:1px solid var(--line); border-radius:16px; padding:8px 10px; margin-bottom:12px;
-    }
-    .tabs { display:flex; flex-wrap:wrap; gap:6px; }
     button {
       background:var(--panel); color:var(--txt); border:1px solid var(--line);
       border-radius:12px; padding:8px 12px; font-weight:800; font-size:.86rem; cursor:pointer;
@@ -72,12 +67,12 @@
       border-radius:12px; padding:9px 12px; font-size:.9rem; max-width:100%;
     }
 
-    .auth-card {
+    .auth-gate {
       background:linear-gradient(180deg,#141829 0%,#0c0f1b 100%);
-      border:1px solid rgba(255,210,63,.35);
-      border-radius:20px; padding:16px; margin-bottom:12px;
+      border:1px solid rgba(255,210,63,.42);
+      border-radius:24px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,.55);
     }
-    .auth-stack { display:grid; gap:10px; margin-top:10px; }
+    .auth-stack { display:grid; gap:10px; margin-top:12px; }
     .btn-login {
       width:100%; background:var(--gold); color:#111; border:none;
       padding:12px; border-radius:14px; font-weight:950; font-size:1rem;
@@ -93,6 +88,16 @@
       border:1px solid var(--line); background:var(--panel2);
     }
 
+    .sticky-room {
+      position:sticky; top:10px; z-index:30;
+      background:rgba(13,15,24,.95); backdrop-filter:blur(10px);
+      border:1px solid rgba(45,226,230,.45); border-radius:20px;
+      padding:12px 14px; margin-bottom:14px;
+      box-shadow:0 12px 30px rgba(0,0,0,.55);
+    }
+    .sticky-room-top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .sticky-room-grid { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; }
+
     .council-bar {
       display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center;
       background:linear-gradient(135deg, rgba(45,226,230,.09), rgba(255,210,63,.08));
@@ -100,9 +105,9 @@
     }
     .qr-box {
       background:#fff; color:#111; border-radius:14px; padding:8px;
-      display:flex; flex-direction:column; align-items:center; gap:4px; min-width:98px;
+      display:flex; flex-direction:column; align-items:center; gap:4px; min-width:104px;
     }
-    #roomQrCanvas { width:76px; height:76px; display:grid; place-items:center; }
+    #roomQrCanvas { width:84px; height:84px; display:grid; place-items:center; }
     .count-pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
     .count-pill { padding:6px 10px; border-radius:999px; font-size:.8rem; font-weight:900; }
 
@@ -184,6 +189,7 @@
     }
     .tile-btn.used { background:#181c2b; color:#646c88; border-color:var(--line); text-decoration:line-through; }
 
+    .feud-teams { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
     .feud-list { display:grid; gap:8px; margin-top:10px; }
     .feud-item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); font-weight:800; }
     .buzz-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
@@ -236,7 +242,7 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="hero">
+    <div class="hero" id="heroSection">
       <div class="pill-beta">إطلاق تجريبي • بدون أصوات</div>
       <div class="dots">
         <span style="background:#3b82f6"></span>
@@ -246,7 +252,7 @@
         <span style="background:#facc15"></span>
       </div>
       <h1>سهرة</h1>
-      <p>ألعاب مجلس واستراحة: اختر العدد، امسح الكود، والعبوا من جوالاتكم.</p>
+      <p>ألعاب مجلس واستراحة: اختر العدد، ادخل بالكود أو الباركود، والعبوا من جوالاتكم.</p>
     </div>
 
     <div class="ad-banner" id="openSupportBanner">
@@ -254,25 +260,45 @@
       <div class="ad-sub">تبي تعلن هنا أو تدعم سهرة؟ اضغط هنا</div>
     </div>
 
-    <div class="top-nav">
-      <div class="tabs" id="tabs">
-        <button data-tab="home">الرئيسية</button>
-        <button data-tab="spy">برا السالفة</button>
-        <button data-tab="intruder">الدخيل</button>
-        <button data-tab="mafia">مافيا</button>
-        <button data-tab="likely">من تتوقع؟</button>
-        <button data-tab="letters">حروف 🔒</button>
-        <button data-tab="feud">فاميلي فيود</button>
-        <button data-tab="fast5">سريعة</button>
-        <button data-tab="qa">تحدي الاستراحة</button>
-        <button data-tab="headsup">على راسك</button>
+    <div class="auth-gate" id="authGate" style="display:none">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0;color:var(--gold)">دخول سهرة</h2>
+        <span class="auth-badge" id="gateStatus">غير مسجل</span>
       </div>
-      <div class="row" style="gap:6px">
-        <span class="muted" id="roomBadge">غرفتك 48219</span>
+      <p class="muted" style="margin:6px 0 0">سجّل حسابك لحفظ بياناتك وإحصائياتك، أو ادخل كضيف مباشرة.</p>
+      <div class="auth-stack">
+        <input id="gateName" placeholder="اسمك في الجلسة" />
+        <input id="gateEmail" type="email" placeholder="البريد الإلكتروني" />
+        <input id="gatePass" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
+        <button class="btn-login" id="gateLoginBtn">تسجيل دخول / إنشاء حساب</button>
+        <button class="btn-guest" id="gateGuestBtn">دخول كضيف</button>
       </div>
+      <div id="gateMsg" class="muted" style="margin-top:10px;color:var(--cyan)"></div>
     </div>
 
-    <div class="panel" id="app"></div>
+    <div id="mainShell" style="display:none">
+      <div class="sticky-room" id="stickyRoom">
+        <div class="sticky-room-top">
+          <div class="row" style="gap:6px">
+            <span class="pill" id="roomPill">الغرفة: 48219</span>
+            <span class="pill" id="onlinePill">متصلون: 0</span>
+            <span class="auth-badge" id="userBadge">ضيف</span>
+          </div>
+          <div class="row" style="gap:6px">
+            <button id="copyRoomBtn">نسخ الكود</button>
+            <button id="signOutBtn">خروج</button>
+          </div>
+        </div>
+        <div class="sticky-room-grid">
+          <input id="joinRoomInput" placeholder="اكتب كود الغرفة للانضمام..." />
+          <button id="joinRoomBtn" style="background:var(--cyan);color:#091018">انضمام</button>
+          <button id="createRoomBtn" style="background:var(--gold);color:#111">إنشاء غرفة</button>
+        </div>
+        <div id="roomFeedback" class="muted" style="margin-top:6px;color:var(--ok)"></div>
+      </div>
+
+      <div class="panel" id="app"></div>
+    </div>
   </div>
 
   <div class="modal-bg" id="supportModal">
@@ -310,7 +336,6 @@
     </div>
   </div>
 
-  <!-- QRCode حقيقي + Firebase Compat SDK -->
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -322,7 +347,6 @@
       databaseURL: 'https://sahra-d1017-default-rtdb.firebaseio.com',
       projectId: 'sahra-d1017'
     };
-    const REQUIRE_VERIFIED_FOR_WRITE = false;
     const LETTERS_MAINTENANCE = true;
 
     const GAME_TITLES = {
@@ -337,7 +361,7 @@
       { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'مزامنة أونلاين + دور سري لكل جوال، إدارة ليل ونهار وتصويت حتى النهاية.', tags:['4-16 لاعب','أونلاين'], free:true },
       { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'], free:true },
       { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'تحت الصيانة حالياً لتحديث الشبكة والأسئلة.', tags:['قفل صيانة'], free:true, maint:true },
-      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق.', tags:['أ vs ب','سرعة'], free:true },
+      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق وأسماء فرق مخصصة.', tags:['أ vs ب','أسماء فرق'], free:true },
       { id:'fast5', bg:'#86efac', icon:'⚡', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة قبل يخلص الوقت.', tags:['مؤقت','سرعة'], free:true },
       { id:'qa', bg:'#fca5a5', icon:'🏆', title:'تحدي الاستراحة', desc:'لوحة 6 فئات × (200 / 400 / 600) مع خلط الفئات وخطف النقاط.', tags:['فريقين','خطف نقاط'], free:true },
       { id:'headsup', bg:'#f5d0fe', icon:'📱', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tags:['شاشة/جوال','مؤقت'], free:true }
@@ -388,20 +412,23 @@
       'أكل': ['كبسة','سوشي','كنافة']
     };
 
-    const KEY = 'sahra_v19_state';
+    const KEY = 'sahra_v20_state';
     const BUZZ_KEY = 'sahra_feud_buzz';
     const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
     let timers = { fast:null, spy:null };
     let left = { fast:5, spy:45 };
-    let roomPoll = null, lastRemoteRev = 0;
+    let lastRemoteRev = 0;
 
-    let fbApp = null, fbAuth = null, fbDb = null;
+    let fbAuth = null, fbDb = null;
     let currentUser = null;
-    let authStatusMsg = '';
+    let hasEnteredGate = false;
+    let gateMsg = '';
+    let roomFeedbackMsg = '';
     let myPrivateMafiaRole = null;
     let roomMembers = {};
     let activeTile = null;
+    let roomRefState = null, roomRefMembers = null;
 
     function defaultState(){
       return {
@@ -440,6 +467,14 @@
     }
     function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 
+    function generateRoomCode(){
+      return String(Math.floor(10000 + Math.random() * 90000));
+    }
+
+    function getRoomJoinUrl(){
+      return `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomCode)}`;
+    }
+
     function applyQueryRoom(){
       const qRoom = new URLSearchParams(location.search).get('room');
       if (qRoom && qRoom.trim()) {
@@ -452,18 +487,24 @@
       const qrEl = document.getElementById('roomQrCanvas');
       if (!qrEl) return;
       qrEl.innerHTML = '';
-      const joinUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomCode)}`;
+      const url = getRoomJoinUrl();
       if (window.QRCode) {
-        new QRCode(qrEl, { text: joinUrl, width: 76, height: 76, correctLevel: QRCode.CorrectLevel.M });
+        try {
+          new QRCode(qrEl, { text: url, width: 84, height: 84, correctLevel: QRCode.CorrectLevel.M });
+          return;
+        } catch {}
       }
+      qrEl.innerHTML = `<span style="font-size:.65rem;color:#111;word-break:break-all">${url}</span>`;
     }
 
-    function hasFirebase(){ return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http') && window.firebase); }
+    function hasFirebase(){
+      return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http') && window.firebase);
+    }
+
     function initFirebase(){
       if (!hasFirebase()) return;
       try {
-        if (!firebase.apps.length) fbApp = firebase.initializeApp(FIREBASE_CONFIG);
-        else fbApp = firebase.app();
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
         fbAuth = firebase.auth();
         fbDb = firebase.database();
 
@@ -472,20 +513,46 @@
           if (user && !user.isAnonymous) {
             state.authMode = 'account';
             state.accountEmail = user.email || state.accountEmail;
+            hasEnteredGate = true;
+            await loadUserProfile();
           } else if (user && user.isAnonymous) {
             state.authMode = 'guest';
           }
           await registerMemberInRoom();
           await fetchMyPrivateRole();
-          render();
+          updateGateAndShell();
         });
       } catch (e) {
-        authStatusMsg = 'تعذر تهيئة Firebase: ' + (e.message || e);
+        gateMsg = 'تعذر تهيئة Firebase: ' + (e.message || e);
       }
     }
 
-    function isVerifiedUser(){ return Boolean(currentUser && !currentUser.isAnonymous && currentUser.emailVerified); }
-    function canWriteRoom(){ return !REQUIRE_VERIFIED_FOR_WRITE || isVerifiedUser(); }
+    async function saveUserProfile(){
+      if (!fbDb || !currentUser || currentUser.isAnonymous) return;
+      try {
+        await fbDb.ref(`sahra_users/${currentUser.uid}`).update({
+          name: state.myName || 'لاعب',
+          email: currentUser.email || state.accountEmail || '',
+          teamA: state.teamA,
+          teamB: state.teamB,
+          updatedAt: Date.now()
+        });
+      } catch {}
+    }
+
+    async function loadUserProfile(){
+      if (!fbDb || !currentUser || currentUser.isAnonymous) return;
+      try {
+        const snap = await fbDb.ref(`sahra_users/${currentUser.uid}`).get();
+        if (snap.exists()) {
+          const prof = snap.val();
+          if (prof.name) state.myName = prof.name;
+          if (prof.teamA) state.teamA = prof.teamA;
+          if (prof.teamB) state.teamB = prof.teamB;
+          save();
+        }
+      } catch {}
+    }
 
     async function registerMemberInRoom(){
       if (!fbDb || !currentUser || !state.roomCode) return;
@@ -493,7 +560,6 @@
         await fbDb.ref(`sahra_rooms/${state.roomCode}/members/${currentUser.uid}`).set({
           name: state.myName || 'لاعب',
           mode: currentUser.isAnonymous ? 'guest' : 'account',
-          verified: Boolean(!currentUser.isAnonymous && currentUser.emailVerified),
           updatedAt: Date.now()
         });
       } catch {}
@@ -509,7 +575,7 @@
     }
 
     async function publishPrivateMafiaRoles(){
-      if (!fbDb || !state.roomCode || !canWriteRoom()) return;
+      if (!fbDb || !state.roomCode) return;
       const memberIds = Object.keys(roomMembers || {});
       const updates = {};
       for (let i = 0; i < memberIds.length; i++) {
@@ -523,25 +589,31 @@
 
     async function syncRoomPush(){
       save();
-      if (!state.roomCode || !hasFirebase()) return;
-      if (!canWriteRoom()) { authStatusMsg = 'يلزم تأكيد البريد الإلكتروني للكتابة في الغرفة.'; return; }
+      saveUserProfile();
+      if (!state.roomCode || !hasFirebase() || !fbDb) return;
       state.rev = Date.now();
       lastRemoteRev = state.rev;
       try {
-        if (fbDb) await fbDb.ref(`sahra_rooms/${state.roomCode}/state`).set({ ...state });
+        await fbDb.ref(`sahra_rooms/${state.roomCode}/state`).set({ ...state });
       } catch {}
     }
 
-    function startRoomPolling(){
-      clearInterval(roomPoll);
+    function detachRoomListeners(){
+      if (roomRefMembers) { roomRefMembers.off(); roomRefMembers = null; }
+      if (roomRefState) { roomRefState.off(); roomRefState = null; }
+    }
+
+    function startRoomListeners(){
+      detachRoomListeners();
       if (!state.roomCode || !hasFirebase() || !fbDb) return;
-      fbDb.ref(`sahra_rooms/${state.roomCode}/members`).off();
-      fbDb.ref(`sahra_rooms/${state.roomCode}/members`).on('value', snap=>{
+      roomRefMembers = fbDb.ref(`sahra_rooms/${state.roomCode}/members`);
+      roomRefMembers.on('value', snap=>{
         roomMembers = snap.val() || {};
-        if (state.tab === 'home' || state.tab === 'mafia') render();
+        updateRoomHeader();
+        if (state.tab === 'mafia') render();
       });
-      fbDb.ref(`sahra_rooms/${state.roomCode}/state`).off();
-      fbDb.ref(`sahra_rooms/${state.roomCode}/state`).on('value', async snap=>{
+      roomRefState = fbDb.ref(`sahra_rooms/${state.roomCode}/state`);
+      roomRefState.on('value', async snap=>{
         const remote = snap.val();
         if (!remote || !remote.rev || remote.rev <= lastRemoteRev) return;
         lastRemoteRev = remote.rev;
@@ -550,8 +622,22 @@
         state.tab = keepTab;
         save();
         await fetchMyPrivateRole();
+        updateRoomHeader();
         render();
       });
+    }
+
+    async function switchRoom(code, labelMsg){
+      const clean = (code || '').trim().toUpperCase().slice(0, 12);
+      if (!clean) return;
+      state.roomCode = clean;
+      save();
+      await registerMemberInRoom();
+      await fetchMyPrivateRole();
+      startRoomListeners();
+      roomFeedbackMsg = labelMsg || `تم الدخول إلى الغرفة ${clean}`;
+      updateRoomHeader();
+      render();
     }
 
     function stopTimers(){ Object.values(timers).forEach(clearInterval); }
@@ -573,12 +659,45 @@
     }
     buzzChannel && (buzzChannel.onmessage = e => { state.feudBuzzer = e.data; save(); if (state.tab==='feud') render(); });
 
-    function applyStageMode(){
+    function updateRoomHeader(){
+      const onlineCount = Object.keys(roomMembers || {}).length;
+      const roomPill = document.getElementById('roomPill');
+      const onlinePill = document.getElementById('onlinePill');
+      const userBadge = document.getElementById('userBadge');
+      const joinInput = document.getElementById('joinRoomInput');
+      const fbEl = document.getElementById('roomFeedback');
+      if (roomPill) roomPill.textContent = `الغرفة: ${state.roomCode}`;
+      if (onlinePill) onlinePill.textContent = `متصلون: ${onlineCount}`;
+      if (userBadge) {
+        userBadge.textContent = (currentUser && !currentUser.isAnonymous)
+          ? `حساب: ${state.myName}`
+          : `ضيف: ${state.myName}`;
+      }
+      if (joinInput && document.activeElement !== joinInput) joinInput.value = state.roomCode;
+      if (fbEl) fbEl.textContent = roomFeedbackMsg;
+    }
+
+    function updateGateAndShell(){
       const inGame = state.tab !== 'home';
       document.body.classList.toggle('in-game', inGame);
-      document.querySelector('.hero').style.display = inGame ? 'none' : '';
-      document.querySelector('.ad-banner').style.display = inGame ? 'none' : '';
-      document.querySelector('.top-nav').style.display = inGame ? 'none' : '';
+      const showGate = !hasEnteredGate;
+
+      document.getElementById('authGate').style.display = showGate ? '' : 'none';
+      document.getElementById('mainShell').style.display = showGate ? 'none' : '';
+      document.getElementById('heroSection').style.display = (!showGate && !inGame) ? '' : 'none';
+      document.getElementById('openSupportBanner').style.display = (!showGate && !inGame) ? '' : 'none';
+      document.getElementById('stickyRoom').style.display = (!showGate && !inGame) ? '' : 'none';
+
+      if (showGate) {
+        document.getElementById('gateName').value = state.myName || '';
+        document.getElementById('gateEmail').value = state.accountEmail || '';
+        document.getElementById('gateMsg').textContent = gateMsg;
+        document.getElementById('gateStatus').textContent = (currentUser && !currentUser.isAnonymous) ? 'حساب مسجل' : 'بوابة الدخول';
+        return;
+      }
+
+      updateRoomHeader();
+      render();
     }
 
     const modal = document.getElementById('supportModal');
@@ -590,11 +709,79 @@
       navigator.clipboard?.writeText(`دعم سهرة: ${amt}`).catch(()=>{});
       const m = document.getElementById('payMsg'); m.style.display='block'; m.textContent=`تم نسخ دعم سهرة (${amt}).`;
     };
-    document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
-      const tab = b.dataset.tab;
-      if (state.tab === 'intruder' && tab !== 'intruder') state.intruderExitedOnce = true;
-      state.tab = tab; syncRoomPush(); render();
-    });
+
+    document.getElementById('gateLoginBtn').onclick = async ()=>{
+      const n = (document.getElementById('gateName').value || '').trim() || 'لاعب';
+      const em = (document.getElementById('gateEmail').value || '').trim();
+      const pw = (document.getElementById('gatePass').value || '').trim();
+      state.myName = n;
+      save();
+      if (!em || !pw) { gateMsg = 'اكتب البريد الإلكتروني وكلمة المرور.'; updateGateAndShell(); return; }
+      if (!fbAuth) {
+        state.authMode = 'account'; state.accountEmail = em; hasEnteredGate = true;
+        gateMsg = ''; updateGateAndShell(); return;
+      }
+      try {
+        try { await fbAuth.signInWithEmailAndPassword(em, pw); }
+        catch (err) {
+          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+            await fbAuth.createUserWithEmailAndPassword(em, pw);
+          } else throw err;
+        }
+        state.authMode = 'account';
+        state.accountEmail = em;
+        hasEnteredGate = true;
+        gateMsg = '';
+        await loadUserProfile();
+        state.myName = n;
+        await saveUserProfile();
+        await registerMemberInRoom();
+        startRoomListeners();
+        updateGateAndShell();
+      } catch (e) {
+        gateMsg = 'تعذر الدخول: ' + (e.message || e);
+        updateGateAndShell();
+      }
+    };
+
+    document.getElementById('gateGuestBtn').onclick = async ()=>{
+      state.myName = (document.getElementById('gateName').value || '').trim() || 'ضيف';
+      state.authMode = 'guest';
+      hasEnteredGate = true;
+      gateMsg = '';
+      save();
+      try { if (fbAuth && !fbAuth.currentUser) await fbAuth.signInAnonymously(); } catch {}
+      await registerMemberInRoom();
+      startRoomListeners();
+      updateGateAndShell();
+    };
+
+    document.getElementById('joinRoomBtn').onclick = async ()=>{
+      const code = document.getElementById('joinRoomInput').value;
+      await switchRoom(code, `انضممت للغرفة ${code.trim().toUpperCase()}`);
+    };
+
+    document.getElementById('createRoomBtn').onclick = async ()=>{
+      const newCode = generateRoomCode();
+      state.rev = 0;
+      lastRemoteRev = 0;
+      await switchRoom(newCode, `تم إنشاء غرفة جديدة: ${newCode}`);
+      await syncRoomPush();
+    };
+
+    document.getElementById('copyRoomBtn').onclick = ()=>{
+      navigator.clipboard?.writeText(getRoomJoinUrl()).catch(()=>{});
+      roomFeedbackMsg = `تم نسخ رابط الغرفة ${state.roomCode}`;
+      updateRoomHeader();
+    };
+
+    document.getElementById('signOutBtn').onclick = async ()=>{
+      try { if (fbAuth?.currentUser) await fbAuth.signOut(); } catch {}
+      detachRoomListeners();
+      hasEnteredGate = false;
+      state.tab = 'home';
+      updateGateAndShell();
+    };
 
     function backBar(app){
       if (state.tab === 'home') return;
@@ -604,7 +791,9 @@
       app.prepend(bar);
       bar.querySelector('#backHome').onclick = ()=>{
         if (state.tab === 'intruder') state.intruderExitedOnce = true;
-        state.tab='home'; syncRoomPush(); render();
+        state.tab = 'home';
+        syncRoomPush();
+        updateGateAndShell();
       };
     }
 
@@ -632,62 +821,23 @@
 
     function renderMaintenance(app, name){
       app.innerHTML = `<div class="maint-box"><div style="font-size:2.4rem">🔒🛠️</div><h2 style="margin:8px 0;color:#ff9fb0">${name} تحت الصيانة</h2><button id="mBackBtn" style="background:var(--gold);color:#111">العودة للرئيسية</button></div>`;
-      document.getElementById('mBackBtn').onclick = ()=>{ state.tab='home'; render(); };
+      document.getElementById('mBackBtn').onclick = ()=>{ state.tab='home'; updateGateAndShell(); };
     }
 
     function render(){
-      applyStageMode();
       stopTimers();
-      document.getElementById('roomBadge').textContent = `غرفتك ${state.roomCode}`;
-      document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===state.tab));
       const app = document.getElementById('app');
-      const map = { home:renderHome, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia, likely:renderLikely, letters:renderLetters, feud:renderFeud, fast5:renderFast5, qa:renderBoardGame, headsup:renderHeadsUp };
+      const map = {
+        home:renderHome, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia,
+        likely:renderLikely, letters:renderLetters, feud:renderFeud, fast5:renderFast5,
+        qa:renderBoardGame, headsup:renderHeadsUp
+      };
       (map[state.tab] || renderHome)(app);
       backBar(app);
       if (state.tab === 'home') renderRealQr();
     }
 
-    function bindAuthUI(){
-      const statusEl = document.getElementById('authStatus');
-      const verifyBox = document.getElementById('verifyBox');
-      if (!statusEl) return;
-      if (currentUser && !currentUser.isAnonymous) {
-        statusEl.textContent = `${currentUser.email || state.accountEmail} (${currentUser.emailVerified ? 'موثّق ✓' : 'بانتظار تأكيد البريد'})`;
-        if (verifyBox) verifyBox.style.display = currentUser.emailVerified ? 'none' : 'block';
-      } else {
-        statusEl.textContent = 'الوضع: ضيف';
-        if (verifyBox) verifyBox.style.display = 'none';
-      }
-      document.getElementById('btnLogin').onclick = async ()=>{
-        const n = (document.getElementById('authName').value || '').trim() || 'لاعب';
-        const em = (document.getElementById('authEmail').value || '').trim();
-        const pw = (document.getElementById('authPass').value || '').trim();
-        state.myName = n;
-        if (!fbAuth || !em || !pw) { authStatusMsg = 'اكتب البريد الإلكتروني وكلمة المرور.'; render(); return; }
-        try {
-          let cred;
-          try { cred = await fbAuth.signInWithEmailAndPassword(em, pw); }
-          catch (err) { if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') cred = await fbAuth.createUserWithEmailAndPassword(em, pw); else throw err; }
-          if (cred.user && !cred.user.emailVerified) { await cred.user.sendEmailVerification(); authStatusMsg = 'تم إرسال رابط التحقق إلى بريدك.'; }
-          else authStatusMsg = 'تم تسجيل الدخول وتوثيق البريد.';
-          state.authMode = 'account'; state.accountEmail = em;
-          await registerMemberInRoom(); render();
-        } catch (e) { authStatusMsg = 'خطأ في الدخول: ' + (e.message || e); render(); }
-      };
-      document.getElementById('btnGuest').onclick = async ()=>{
-        state.myName = (document.getElementById('authName').value || '').trim() || 'ضيف';
-        state.authMode = 'guest';
-        try { if (fbAuth && !fbAuth.currentUser) await fbAuth.signInAnonymously(); authStatusMsg = 'تم الدخول كضيف.'; await registerMemberInRoom(); }
-        catch (e) { authStatusMsg = 'تعذر دخول الضيف: ' + (e.message || e); }
-        save(); render();
-      };
-      document.getElementById('btnResendVerify')?.addEventListener('click', async ()=>{ if (fbAuth?.currentUser) { await fbAuth.currentUser.sendEmailVerification(); authStatusMsg = 'أعدنا إرسال رابط التحقق.'; render(); } });
-      document.getElementById('btnRefreshVerify')?.addEventListener('click', async ()=>{ if (fbAuth?.currentUser) { await fbAuth.currentUser.reload(); currentUser = fbAuth.currentUser; authStatusMsg = currentUser.emailVerified ? 'تم توثيق بريدك ✓' : 'لم يتم التأكيد بعد.'; await registerMemberInRoom(); render(); } });
-      document.getElementById('btnSignOut')?.addEventListener('click', async ()=>{ if (fbAuth?.currentUser) await fbAuth.signOut(); state.authMode = 'guest'; authStatusMsg = 'تم تسجيل الخروج.'; save(); render(); });
-    }
-
     function renderHome(app){
-      const onlineCount = Object.keys(roomMembers || {}).length;
       const counts = [3,4,5,6,8,10,12];
       app.innerHTML = `
         <div class="council-bar">
@@ -701,38 +851,6 @@
           <div class="qr-box">
             <div id="roomQrCanvas"></div>
             <span style="font-size:.72rem;font-weight:900">${state.roomCode}</span>
-          </div>
-        </div>
-
-        <div class="auth-card" id="authBox">
-          <div class="row" style="justify-content:space-between">
-            <b style="color:var(--gold)">دخول سهرة</b>
-            <span class="auth-badge" id="authStatus">الوضع: ضيف</span>
-          </div>
-          <div class="auth-stack">
-            <input id="authName" value="${state.myName}" placeholder="اسمك في الجلسة" />
-            <input id="authEmail" type="email" value="${state.accountEmail || ''}" placeholder="البريد الإلكتروني" />
-            <input id="authPass" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
-            <button class="btn-login" id="btnLogin">تسجيل دخول / إنشاء حساب + إرسال تحقق</button>
-            <button class="btn-guest" id="btnGuest">دخول ضيف</button>
-          </div>
-          <div id="verifyBox" class="box" style="display:none">
-            <div class="muted">بريدك يحتاج تأكيد من الرسالة اللي وصلتك.</div>
-            <div class="row" style="margin-top:8px">
-              <button id="btnResendVerify">إعادة إرسال التحقق</button>
-              <button id="btnRefreshVerify" style="background:var(--ok);color:#111">تحديث حالة التحقق</button>
-              <button id="btnSignOut">خروج</button>
-            </div>
-          </div>
-          ${authStatusMsg ? `<div class="muted" style="margin-top:8px;color:var(--cyan)">${authStatusMsg}</div>` : ''}
-        </div>
-
-        <div class="box" style="margin-top:0;margin-bottom:14px">
-          <div class="row">
-            <input id="rName" value="${state.myName}" placeholder="اسمك" style="width:130px" />
-            <input id="rCode" value="${state.roomCode}" placeholder="كود الغرفة" style="width:130px" />
-            <button id="rSave" style="background:var(--gold);color:#111">تحديث الغرفة</button>
-            <span class="pill">متصلون: ${onlineCount}</span>
           </div>
         </div>
 
@@ -754,19 +872,15 @@
           `).join('')}
         </div>`;
 
-      bindAuthUI();
       app.querySelectorAll('.count-pill').forEach(b=>{ b.onclick = ()=>{ setPlayerCountQuick(+b.dataset.c); render(); }; });
-      document.getElementById('rSave').onclick = async ()=>{
-        state.myName = (document.getElementById('rName').value || 'لاعب').trim();
-        state.roomCode = (document.getElementById('rCode').value || '48219').trim().toUpperCase();
-        await registerMemberInRoom(); startRoomPolling(); syncRoomPush(); render();
-      };
       app.querySelectorAll('.poster-card').forEach(btn=>{
         btn.onclick = ()=>{
           if (btn.dataset.action === 'support') { modal.classList.add('open'); return; }
           const id = btn.dataset.id;
           if (['spy','intruder','mafia','likely'].includes(id)) state.lobbyReady[id] = false;
-          state.tab = id; syncRoomPush(); render();
+          state.tab = id;
+          syncRoomPush();
+          updateGateAndShell();
         };
       });
     }
@@ -868,14 +982,50 @@
 
     function renderLikely(app){ if (!state.lobbyReady.likely) return renderNamesLobby(app, 'likely', 'من تتوقع؟'); const qs = ['من تتوقع ينسى جواله؟','من تتوقع يقلب الطاولة؟','من تتوقع يسحب آخر دقيقة؟']; const votes = state.likelyVotes[state.likelyIdx] || {}; app.innerHTML = `<div class="row"><button id="lkNames">الأسماء</button><button id="lkN">السؤال التالي</button></div><div class="box"><b>${qs[state.likelyIdx%qs.length]}</b><div class="cards">${state.players.map(n=>`<button class="pcard" data-n="${n}"><b>${n}</b><div class="pill">${votes[n]||0}</div></button>`).join('')}</div></div>`; document.getElementById('lkNames').onclick = ()=>{ state.lobbyReady.likely=false; render(); }; document.getElementById('lkN').onclick = ()=>{ state.likelyIdx++; syncRoomPush(); render(); }; app.querySelectorAll('.pcard[data-n]').forEach(b=>b.onclick=()=>{ const n=b.dataset.n; state.likelyVotes[state.likelyIdx]=votes; votes[n]=(votes[n]||0)+1; syncRoomPush(); render(); }); }
     function renderLetters(app){ if (LETTERS_MAINTENANCE) return renderMaintenance(app, 'حروف'); }
-    function renderFeud(app){ const q = FEUD_QS[state.feudIdx % FEUD_QS.length], buzz = state.feudBuzzer; app.innerHTML = `<div class="row"><button id="fN">السؤال التالي</button><button id="fClr">تصفير الجرس</button><span class="pill">${state.teamA}: ${state.feudScoreA} | ${state.teamB}: ${state.feudScoreB}</span></div><div class="box"><b>${q.q}</b></div><div class="feud-list">${q.items.map(([a,p],i)=>`<button class="feud-item" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?a:'••••••'}</span><span>${state.feudRev.includes(i)?p+' نقطة':'كشف'}</span></button>`).join('')}</div><div class="buzz-grid"><button class="buzz-btn" id="bA">🔔 ${state.teamA}</button><button class="buzz-btn" id="bB">🔔 ${state.teamB}</button></div><div class="box">${buzz?`الأول: ${buzz.team}`:'بانتظار الجرس...'}</div>`; document.getElementById('fN').onclick=()=>{ state.feudIdx++; state.feudRev=[]; publishBuzz(null); render(); }; document.getElementById('fClr').onclick=()=>{ publishBuzz(null); render(); }; app.querySelectorAll('.feud-item').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(!state.feudRev.includes(i)) state.feudRev.push(i); syncRoomPush(); render(); }); document.getElementById('bA').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamA,ts:Date.now()}); render(); }; document.getElementById('bB').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamB,ts:Date.now()}); render(); }; }
+
+    function renderFeud(app){
+      const q = FEUD_QS[state.feudIdx % FEUD_QS.length];
+      const buzz = state.feudBuzzer;
+      app.innerHTML = `
+        <div class="row">
+          <button id="fN">السؤال التالي</button>
+          <button id="fClr">تصفير الجرس</button>
+          <span class="pill">${state.teamA}: ${state.feudScoreA} | ${state.teamB}: ${state.feudScoreB}</span>
+        </div>
+        <div class="feud-teams">
+          <input id="feudTeamA" value="${state.teamA}" placeholder="اسم الفريق الأول" />
+          <input id="feudTeamB" value="${state.teamB}" placeholder="اسم الفريق الثاني" />
+        </div>
+        <div class="box"><b>${q.q}</b></div>
+        <div class="feud-list">${q.items.map(([a,p],i)=>`<button class="feud-item" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?a:'••••••'}</span><span>${state.feudRev.includes(i)?p+' نقطة':'كشف'}</span></button>`).join('')}</div>
+        <div class="buzz-grid">
+          <button class="buzz-btn" id="bA">🔔 ${state.teamA}</button>
+          <button class="buzz-btn" id="bB">🔔 ${state.teamB}</button>
+        </div>
+        <div class="box">${buzz?`الأول: ${buzz.team}`:'بانتظار الجرس...'}</div>`;
+
+      const applyTeams = ()=>{
+        state.teamA = (document.getElementById('feudTeamA').value || '').trim() || 'فريق أ';
+        state.teamB = (document.getElementById('feudTeamB').value || '').trim() || 'فريق ب';
+        syncRoomPush();
+        render();
+      };
+      document.getElementById('feudTeamA').onchange = applyTeams;
+      document.getElementById('feudTeamB').onchange = applyTeams;
+
+      document.getElementById('fN').onclick=()=>{ state.feudIdx++; state.feudRev=[]; publishBuzz(null); render(); };
+      document.getElementById('fClr').onclick=()=>{ publishBuzz(null); render(); };
+      app.querySelectorAll('.feud-item').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(!state.feudRev.includes(i)) state.feudRev.push(i); syncRoomPush(); render(); });
+      document.getElementById('bA').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamA,ts:Date.now()}); render(); };
+      document.getElementById('bB').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamB,ts:Date.now()}); render(); };
+    }
+
     function renderFast5(app){ app.innerHTML = `<div class="row"><button id="tGo">ابدأ 5ث</button><button id="tNx">سؤال جديد</button></div><div class="box"><div style="text-align:center;font-weight:900">${FAST5_QS[state.fastIdx%FAST5_QS.length]}</div><div class="big-timer" id="t5">${left.fast}</div></div>`; applyTimerStyle(document.getElementById('t5'), left.fast); document.getElementById('tNx').onclick=()=>{ left.fast=5; state.fastIdx++; save(); render(); }; document.getElementById('tGo').onclick=()=>{ clearInterval(timers.fast); left.fast=5; timers.fast=setInterval(()=>{ left.fast--; const el=document.getElementById('t5'); if(el){ el.textContent=left.fast; applyTimerStyle(el,left.fast); } if(left.fast<=0) clearInterval(timers.fast); },1000); }; }
     function renderHeadsUp(app){ const words = HEADS_DECKS[state.headsDeck] || Object.values(HEADS_DECKS)[0]; app.innerHTML = `<div class="head-card"><div class="head-word">${words[state.headsIdx%words.length]}</div><div class="row" style="justify-content:center;margin-top:12px"><button id="hOk">صح (+1)</button><button id="hSk">تخطي</button></div><div class="muted" style="margin-top:8px">النقاط: ${state.headsScore}</div></div>`; document.getElementById('hOk').onclick=()=>{ state.headsScore++; state.headsIdx++; save(); render(); }; document.getElementById('hSk').onclick=()=>{ state.headsIdx++; save(); render(); }; }
 
     applyQueryRoom();
     initFirebase();
-    if (state.roomCode && hasFirebase()) startRoomPolling();
-    render();
+    updateGateAndShell();
   </script>
 </body>
 </html>
