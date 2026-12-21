@@ -263,7 +263,7 @@
     <div class="auth-gate" id="authGate" style="display:none">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0;color:var(--gold)">دخول سهرة</h2>
-        <span class="auth-badge" id="gateStatus">غير مسجل</span>
+        <span class="auth-badge" id="gateStatus">بوابة الدخول</span>
       </div>
       <p class="muted" style="margin:6px 0 0">سجّل حسابك لحفظ بياناتك وإحصائياتك، أو ادخل كضيف مباشرة.</p>
       <div class="auth-stack">
@@ -412,7 +412,7 @@
       'أكل': ['كبسة','سوشي','كنافة']
     };
 
-    const KEY = 'sahra_v20_state';
+    const KEY = 'sahra_v21_state';
     const BUZZ_KEY = 'sahra_feud_buzz';
     const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
@@ -471,8 +471,13 @@
       return String(Math.floor(10000 + Math.random() * 90000));
     }
 
+    function getBasePageUrl(){
+      const p = location.pathname.endsWith('/') ? `${location.pathname}index.html` : location.pathname;
+      return `${location.origin}${p}`;
+    }
+
     function getRoomJoinUrl(){
-      return `${location.origin}${location.pathname}?room=${encodeURIComponent(state.roomCode)}`;
+      return `${getBasePageUrl()}?room=${encodeURIComponent(state.roomCode)}`;
     }
 
     function applyQueryRoom(){
@@ -494,7 +499,7 @@
           return;
         } catch {}
       }
-      qrEl.innerHTML = `<span style="font-size:.65rem;color:#111;word-break:break-all">${url}</span>`;
+      qrEl.innerHTML = `<span style="font-size:.62rem;color:#111;word-break:break-all;text-align:center">${state.roomCode}</span>`;
     }
 
     function hasFirebase(){
