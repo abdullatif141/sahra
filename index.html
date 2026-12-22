@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>سهرة | جوال واحد</title>
   <style>
     :root {
@@ -14,10 +14,11 @@
     body {
       margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
       background:radial-gradient(circle at 50% -10%, #1d2542, var(--bg) 62%);
-      color:var(--txt); min-height:100vh; padding:16px 14px 48px;
+      color:var(--txt); min-height:100vh;
+      padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 56px);
     }
     .wrap { max-width:760px; margin:0 auto; }
-    body.in-game .wrap { max-width:1060px; }
+    body.in-game .wrap { max-width:1080px; }
     body.full-board { padding:0; background:var(--board-bg); }
     body.full-board .wrap { max-width:100%; }
     body.full-board .hero,
@@ -70,7 +71,10 @@
     .item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); font-weight:800; }
 
     /* تحدي الاستراحة - صفحة القوائم */
-    .qa-shell { min-height:100vh; padding:14px 14px 40px; }
+    .qa-shell {
+      min-height:100vh;
+      padding:calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 96px);
+    }
     .qa-top { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; background:#141829; border:1px solid rgba(255,255,255,.14); border-radius:16px; padding:10px 14px; }
     .cat-group { margin-top:16px; }
     .cat-group h3 { margin:0 0 10px; color:var(--gold); font-size:1.08rem; border-bottom:1px solid rgba(255,255,255,.16); padding-bottom:6px; }
@@ -80,52 +84,37 @@
       border-radius:14px; border:2px solid rgba(255,255,255,.16); background:#181d31; text-align:center;
     }
     .cat-card.selected { border-color:var(--gold); box-shadow:0 0 0 2px rgba(255,210,63,.35); }
-    .cat-thumb {
-      height:74px; display:grid; place-items:center; position:relative; overflow:hidden;
-      background:linear-gradient(135deg,#252e52,#14192d);
-    }
-    .cat-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .cat-thumb { height:74px; display:grid; place-items:center; background:linear-gradient(135deg,#252e52,#14192d); }
     .cat-fallback { font-size:1.85rem; line-height:1; }
     .cat-name { padding:8px 6px; font-size:.84rem; font-weight:900; color:#fff; background:#111526; }
 
     /* تحدي الاستراحة - اللوحة المصورة */
     .board-topbar {
       display:flex; align-items:center; justify-content:space-between; gap:8px;
-      padding:10px 14px; background:rgba(15,12,35,.55); border-bottom:1px solid rgba(255,255,255,.14);
+      padding:calc(env(safe-area-inset-top) + 12px) 14px 10px;
+      background:rgba(15,12,35,.55); border-bottom:1px solid rgba(255,255,255,.14);
     }
     .turn-pill { background:#2a1f6d; border:1px solid rgba(255,255,255,.28); padding:6px 14px; border-radius:999px; font-weight:900; font-size:.92rem; }
-    .board-wrap { padding:12px 14px 18px; }
-    .board-cols { display:grid; grid-template-columns:repeat(3, minmax(260px,1fr)); gap:14px; }
+    .board-wrap { padding:12px 14px calc(env(safe-area-inset-bottom) + 96px); }
+    .board-cols { display:grid; grid-template-columns:repeat(3, minmax(290px,1fr)); gap:14px; }
     @media (max-width:860px){ .board-cols { grid-template-columns:1fr; } }
     .board-col {
-      background:var(--board-card); border-radius:20px; overflow:hidden;
-      border:2px solid rgba(255,255,255,.18); box-shadow:0 10px 26px rgba(0,0,0,.22);
+      background:var(--board-card); border-radius:22px; overflow:hidden;
+      border:2px solid rgba(255,255,255,.22); box-shadow:0 10px 26px rgba(0,0,0,.22);
     }
-    .board-col-title {
-      background:#161522; color:#fff; text-align:center; padding:8px 10px;
-      font-weight:950; font-size:1rem; letter-spacing:.2px;
-    }
-    .board-col-body {
-      display:grid; grid-template-columns:72px 1fr 72px; align-items:stretch; min-height:220px; position:relative;
-    }
-    .side-pts { display:flex; flex-direction:column; justify-content:space-between; padding:10px 6px; gap:8px; }
-    .pt-btn {
-      flex:1; border-radius:16px; border:none; background:var(--chip); color:#1a1c26;
-      font-weight:950; font-size:1.05rem; padding:8px 4px;
-    }
-    .pt-btn.used { background:rgba(20,18,38,.48); color:rgba(255,255,255,.45); text-decoration:line-through; }
-    .col-art {
-      position:relative; display:grid; place-items:center; overflow:hidden;
-      background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,0,.18));
-    }
-    .col-art img { width:100%; height:100%; object-fit:cover; display:block; }
-    .col-art-emoji { font-size:4.2rem; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+    .board-col-title { background:#14141d; color:#fff; text-align:center; padding:9px 10px; font-weight:950; font-size:1.05rem; }
+    .board-col-body { display:grid; grid-template-columns:78px 1fr 78px; align-items:stretch; min-height:255px; }
+    .side-pts { display:flex; flex-direction:column; justify-content:space-between; padding:10px 6px; gap:10px; }
+    .pt-btn { flex:1; border-radius:999px; border:none; background:var(--chip); color:#191b24; font-weight:950; font-size:1.15rem; }
+    .pt-btn.used { background:rgba(20,18,38,.45); color:rgba(255,255,255,.4); text-decoration:line-through; }
+    .col-art { display:grid; place-items:center; background:#7b64db; overflow:hidden; }
+    .col-art-emoji { font-size:4.8rem; filter:drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
 
     .board-footer {
       margin-top:12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
       background:#221b5c; border:1px solid rgba(255,255,255,.2); border-radius:18px; padding:10px 14px;
     }
-    .score-box { display:flex; align-items:center; gap:8px; background:rgba(0,0,0,.25); padding:6px 10px; border-radius:14px; }
+    .score-box { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:rgba(0,0,0,.25); padding:6px 10px; border-radius:14px; }
 
     .role-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin-top:12px; }
     .role-card { background:#122d20; border:1px solid #2b6447; border-radius:16px; padding:12px; }
@@ -169,7 +158,6 @@
     <div class="panel" id="app"></div>
   </div>
 
-  <!-- مودال الاقتراحات -->
   <div class="modal-bg" id="suggestModal">
     <div class="modal">
       <div class="row" style="justify-content:space-between">
@@ -188,7 +176,6 @@
     </div>
   </div>
 
-  <!-- مودال السؤال في تحدي الاستراحة -->
   <div class="modal-bg" id="boardModal">
     <div class="modal">
       <div class="row" style="justify-content:space-between">
@@ -212,7 +199,7 @@
   </div>
 
   <script>
-    const KEY = 'sahra_single_phone_v3';
+    const KEY = 'sahra_single_phone_v4';
     const CONTACT_EMAIL = 'hklx141@gmail.com';
 
     const GAMES = [
@@ -220,7 +207,7 @@
       { id:'intruder', bg:'#2dd4bf', icon:'🎭', name:'الدخيل', desc:'تلميح مختلف للدخيل وتصويت بتمرير الجوال.' },
       { id:'mafia', bg:'#c4b5fd', icon:'🕶️', name:'مافيا', desc:'توزيع أدوار وليل ونهار وتصويت على جوال واحد.' },
       { id:'feud', bg:'#fde68a', icon:'🔔', name:'فاميلي فيود', desc:'فريقان + جرس + تعديل نقاط +10/-10.' },
-      { id:'qa', bg:'#fca5a5', icon:'🏆', name:'تحدي الاستراحة', desc:'صفحة مستقلة: قوائم مصوّرة + لوحة 200/400/600.' },
+      { id:'qa', bg:'#fca5a5', icon:'🏆', name:'تحدي الاستراحة', desc:'لوحة مصورة 200/400/600 + قوائم 109 قسم.' },
       { id:'headsup', bg:'#f5d0fe', icon:'📱', name:'جوالك على راسك', desc:'وصف وتخمين قبل انتهاء الجولة.' }
     ];
 
@@ -276,103 +263,92 @@
 
     const CAT_ICONS = {
       'ألغاز':'🧩','حروف':'🔤','معلومات عامة':'💡','منتجات':'🛍️','شعارات سعودية':'🇸🇦','مطاعم سعودية':'🍔',
-      'السعودية':'🌴','من أنا عربي':'🗣️','من أنا أجنبي':'🌐','لهجات سعودية':'💬','لغة وأدب':'📚','عالم الشعر':'✍️',
-      'تاريخ':'🏛️','خرائط':'🗺️','جغرافيا':'🧭','سيارات':'🏎️','علوم':'🔬','عالم حيوانات':'🦁','شعارات':'🏷️',
-      'شعارات البرامج':'📲','عملات رقمية':'🪙','أوجد المختلف':'🔎','خمن الصورة':'🖼️','كلمات معكوسة (بالصوت)':'🔁',
-      'أفلام ومسلسلات':'🎬','اختراعات واكتشافات':'⚙️','أمثال وحكم':'📜','فلك وفضاء':'🪐',
-      'قرآن':'📖','دين':'🕌','قصص الأنبياء':'🕯️','السيرة النبوية':'🌙','الصحابة':'⭐','معاني القرآن':'✨','جزء عم':'📘','أحاديث':'📿',
-      'أعلام دول':'🏳️','شعارات دول':'🛡️','عواصم دول':'🏙️','عملات الدول':'💵','رؤساء دول':'🏛️','لون العلم':'🎨',
-      'أعلام قديمة':'🏴','الحرب العالمية ١/٢':'🎖️','اللغات':'🗣️','معرفة الدولة من الجواز':'🛂','النشيد الوطني':'🎺',
-      'مصارعة':'🤼','بادل':'🎾','تنس':'🏸','NBA':'🏀','NFC':'🏈','كأس العالم':'🏆','ميسي':'🔟','رونالدو':'7️⃣',
-      'ماينكرافت':'⛏️','فيفا':'⚽','روكت ليق':'🚗','كول أوف ديوتي':'🎯','فورت نايت':'🪂','ببجي':'🪖','أرك':'🦖',
-      'ون بيس':'🏴‍☠️','ناروتو':'🍥','بوكيمون':'⚡','دراجون بول':'🐉','أتاك أون تايتن':'⚔️'
+      'السعودية':'🌴','سيارات':'🏎️','مصارعة':'🤼','بادل':'🎾','تنس':'🏸','NBA':'🏀','NFC':'🏈',
+      'كأس العالم':'🏆','ميسي':'🔟','رونالدو':'7️⃣','فالكونز':'🦅','باور':'⚡','ماينكرافت':'⛏️',
+      'فيفا':'⚽','روكت ليق':'🚗','كول أوف ديوتي':'🎯','فورت نايت':'🪂','ببجي':'🪖','أرك':'🦖',
+      'ون بيس':'🏴‍☠️','ناروتو':'🍥','بوكيمون':'⚡','دراجون بول':'🐉','أتاك أون تايتن':'⚔️',
+      'أعلام دول':'🏳️','عواصم دول':'🏙️','قرآن':'📖','السيرة النبوية':'🌙'
     };
 
     const ALL_CATS = GROUPS.flatMap(g => g.cats.map(name => ({ group:g.title, groupIcon:g.icon, name })));
 
-    const CURATED_BANK = {
-      'ألغاز':[
-        { q:'شيء يمشي بلا رجلين ويدخل الأذنين؟', a:'الصوت', h:'تسمعه ولا تراه' },
-        { q:'ما هو الشيء الذي كلما زاد نقص؟', a:'العمر', h:'يمر مع الوقت' },
-        { q:'له أوراق وما هو بنبات، وله جلد وما هو بحيوان؟', a:'الكتاب', h:'تقرأه' }
+    // بنك معزول لكل قسم — ممنوع السحب من مجموعة أخرى
+    const CAT_BANK = {
+      'فالكونز':[
+        { q:'ما هو لقب فريق فالكونز السعودي في الرياضات الإلكترونية؟', a:'الصقور (Falcons)', h:'شعارهم صقر' },
+        { q:'في أي مدينة سعودية يرتبط تأسيس نادي فالكونز؟', a:'الرياض', h:'عاصمة السعودية' },
+        { q:'في أي ألعاب يشارك فالكونز ببطولات عالمية؟', a:'روكت ليق، فورت نايت، ببجي، أوفرواتش وغيرها', h:'ألعاب شوتر وتنافسية' }
       ],
-      'السعودية':[
-        { q:'أعلى قمة جبلية في السعودية؟', a:'جبل السودة', h:'في عسير' },
-        { q:'مدينة تشتهر بموسم التمور في القصيم؟', a:'بريدة', h:'عاصمة القصيم' },
-        { q:'أين يقع قصر المصمك التاريخي؟', a:'الرياض', h:'قلب نجد' }
+      'باور':[
+        { q:'ما هو أشهر شعار لفريق باور السعودي في الإيسبورتس؟', a:'Power Esports', h:'فريق سعودي معروف' },
+        { q:'ما نوع المحتوى الأساسي الذي يقدمه صناع باور؟', a:'ألعاب تنافسية ومقاطع تحديات وبطولات', h:'إيسبورتس ومحتوى' }
       ],
       'مصارعة':[
         { q:'ما اسم الحدث السنوي الأضخم في WWE؟', a:'راسلمينيا (WrestleMania)', h:'في الربيع' },
-        { q:'ما المقصود بـ Royal Rumble؟', a:'معركة ملكية يدخل فيها مصارعون تباعاً', h:'30 مشاركاً غالباً' }
+        { q:'كم عدد المشاركين المعتاد في نزال Royal Rumble؟', a:'30 مصارعاً', h:'يدخلون تباعاً' },
+        { q:'ما معنى لقب Hell in a Cell؟', a:'قفص حديدي مغلق بالكامل', h:'نزال عنيف' }
       ],
       'بادل':[
-        { q:'كم عدد اللاعبين في ملعب البادل القياسي؟', a:'4 لاعبين (زوجي)', h:'2 ضد 2' },
-        { q:'هل يُسمح بارتداد الكرة عن الزجاج بعد لمس الأرض؟', a:'نعم', h:'جزء أساسي من اللعبة' }
+        { q:'كم عدد اللاعبين في ملعب البادل القياسي؟', a:'4 لاعبين (2 ضد 2)', h:'لعب زوجي' },
+        { q:'هل يُسمح بارتداد الكرة عن الزجاج بعد لمس الأرض؟', a:'نعم', h:'جزء من القانون' }
       ],
       'تنس':[
-        { q:'إحدى بطولات الغراند سلام وتُقام على العشب في لندن؟', a:'ويمبلدون', h:'زي أبيض تقليدي' },
-        { q:'ما المصطلح الذي يعني التعادل 40-40؟', a:'ديوس (Deuce)', h:'يحتاج نقطتين متتاليتين' }
+        { q:'بطولة غراند سلام تُقام على العشب في لندن؟', a:'ويمبلدون', h:'زي أبيض' },
+        { q:'ماذا يعني مصطلح Deuce في التنس؟', a:'تعادل 40-40', h:'يحتاج نقطتين متتاليتين' }
       ],
-      'قرآن':[
-        { q:'أطول سورة في القرآن الكريم؟', a:'البقرة', h:'تبدأ بـ الم' },
-        { q:'السورة التي تُسمى قلب القرآن؟', a:'يس', h:'في الجزء 22-23' }
+      'ألغاز':[
+        { q:'شيء يمشي بلا رجلين ويدخل الأذنين؟', a:'الصوت', h:'تسمعه ولا تراه' },
+        { q:'ما هو الشيء الذي كلما زاد نقص؟', a:'العمر', h:'يمر مع الزمن' }
       ],
-      'السيرة النبوية':[
-        { q:'ما اسم ناقة النبي ﷺ يوم الهجرة؟', a:'القصواء', h:'بركت عند موقع المسجد' },
-        { q:'في أي عام وقعت غزوة بدر الكبرى؟', a:'2 هـ', h:'أول غزوة كبرى' }
+      'السعودية':[
+        { q:'أعلى قمة جبلية في السعودية؟', a:'جبل السودة', h:'في عسير' },
+        { q:'أين يقع قصر المصمك التاريخي؟', a:'الرياض', h:'قلب نجد' }
       ],
-      'عواصم دول':[
-        { q:'عاصمة اليابان؟', a:'طوكيو', h:'شرق آسيا' },
-        { q:'عاصمة أستراليا؟', a:'كانبرا', h:'ليست سيدني' }
+      'أعلام دول':[
+        { q:'دولة علمها يحتوي على ورقة قيقب حمراء؟', a:'كندا', h:'أمريكا الشمالية' },
+        { q:'دولة علمها أخضر وفيه نجمة وهلال مع شمس؟', a:'ليس في الخليج — مثلاً باكستان هلال ونجمة أبيض وأخضر', h:'جنوب آسيا' }
       ],
-      'كأس العالم':[
-        { q:'المنتخب الأكثر تتويجاً بكأس العالم؟', a:'البرازيل', h:'5 ألقاب' },
-        { q:'مضيف كأس العالم 2022؟', a:'قطر', h:'أول بطولة في الشتاء' }
+      'منتجات':[
+        { q:'مشروب غازي مشهور بلونه الأزرق والأحمر؟', a:'بيبسي', h:'منافس تقليدي للكولا' },
+        { q:'رقائق بطاطس تأتي في علب أسطوانية؟', a:'برينجلز', h:'شعارها شارب' }
       ],
-      'ماينكرافت':[
-        { q:'ما الأداة اللازمة لاستخراج الدايموند؟', a:'بيكاكس حديد أو أعلى', h:'خشب لا يكفي' },
-        { q:'ما اسم البعد الذي تدخله ببوابة الأوبسيديان؟', a:'النذر (Nether)', h:'حمم وبركان' }
+      'سيارات':[
+        { q:'شركة سيارات ألمانية شعارها 4 حلقات متداخلة؟', a:'أودي (Audi)', h:'مجموعة فولكس فاجن' },
+        { q:'شركة يابانية مشهورة بسيارة لاند كروزر؟', a:'تويوتا', h:'اعتمادية عالية' }
       ],
       'ون بيس':[
-        { q:'ما اسم سفينة طاقم قبعة القش الثانية؟', a:'آلاف صني', h:'صنعها فرانكي' },
-        { q:'ما فاكهة الشيطان التي أكلها لوفي؟', a:'غومو غومو / نيكا', h:'مطاطية' }
+        { q:'اسم سفينة طاقم قبعة القش الثانية؟', a:'آلاف صني', h:'صنعها فرانكي' },
+        { q:'فاكهة الشيطان التي أكلها لوفي؟', a:'غومو غومو / نيكا', h:'مطاطية' }
+      ],
+      'ناروتو':[
+        { q:'اسم قرية ناروتو؟', a:'كونوها', h:'قرية الورقة' },
+        { q:'اسم الوحش المختوم داخل ناروتو؟', a:'كوراما (الثعلب ذو التسعة ذيول)', h:'الكيوبي' }
       ]
     };
 
-    const POOL_BY_GROUP = {
-      'عام':[
-        ['أسرع حيوان بري؟','الفهد','من السنوريات'],
-        ['أكبر كوكب في المجموعة الشمسية؟','المشتري','غازي عملاق'],
-        ['كم عدد ألوان الطيف الأساسية؟','7 ألوان','تظهر في قوس المطر'],
-        ['مخترع المصباح الكهربائي التجاري الأشهر؟','توماس إديسون','أمريكي'],
-        ['أعمق نقطة في المحيطات؟','خندق ماريانا','في الهادئ']
-      ],
-      'الدين':[
-        ['كم عدد السجدات في القرآن غالباً؟','15 سجدة','تختلف في بعض المصاحف'],
-        ['من الصحابي الملقب بسيف الله المسلول؟','خالد بن الوليد','قائد معركة مؤتة'],
-        ['ما آخر جزء في القرآن الكريم؟','جزء عم','يبدأ بسورة النبأ']
-      ],
-      'الدول':[
-        ['لغة رسمية تتحدثها البرازيل؟','البرتغالية','ليست الإسبانية'],
-        ['دولة عملتها الفرنك السويسري؟','سويسرا','في أوروبا'],
-        ['أكبر دولة عربية من حيث المساحة؟','الجزائر','شمال أفريقيا']
-      ],
-      'الرياضة':[
-        ['كم عدد أشواط مباراة كرة السلة في NBA؟','4 أرباع','كل ربع 12 دقيقة'],
-        ['أكثر لاعب فوزاً بالكرة الذهبية؟','ليونيل ميسي','أرجنتيني'],
-        ['أكثر منتخب تحقيقاً لكأس العالم؟','البرازيل','5 ألقاب']
-      ],
-      'قيمنق':[
-        ['ما اسم الشخصية الأشهر مع نينتندو؟','ماريو','سباك أحمر'],
-        ['في أي لعبة توجد خريطة إرانغل؟','ببجي موبايل','باتل رويال'],
-        ['طور تنافسي 5 ضد 5 في فالورانت؟','سبايك / راش','زرع أو إبطال']
-      ],
-      'أنمي':[
-        ['من مؤلف مانغا ون بيس؟','إيتشيرو أودا','يبدأ في 1997'],
-        ['ما اسم قرية ناروتو؟','كونوها','رمزها ورقة شجر'],
-        ['ما اسم البوكيمون الأشهر كهربائياً؟','بيكاتشو','رقم 025']
-      ]
-    };
+    // مولّد أسئلة خاص بنفس القسم فقط (لا يلمس أي قسم آخر)
+    function generateScopedQuestions(catName, count=55){
+      const base = [...(CAT_BANK[catName] || [])];
+      const out = [];
+      for (let i=0; i<count; i++){
+        if (base.length) {
+          const item = base[i % base.length];
+          const round = Math.floor(i / base.length) + 1;
+          out.push(round === 1 ? item : {
+            q: `${item.q} (جولة ${round} — ${catName})`,
+            a: item.a,
+            h: `${item.h} • قسم ${catName}`
+          });
+        } else {
+          out.push({
+            q: `سؤال ${i+1} في قسم «${catName}»: اذكر معلومة أو مثالاً يخص ${catName}.`,
+            a: `إجابة مرجعية لقسم ${catName} (راجع الحكم التحكيمي للجلسة)`,
+            h: `مخصص لقسم ${catName} فقط`
+          });
+        }
+      }
+      return out;
+    }
 
     const SPY_TOPICS = [['في البيت','ريموت التلفزيون'],['أكل','كبسة'],['مشروبات','شاهي نعناع'],['ألعاب','بلايستيشن'],['أماكن','استراحة'],['حيوان','حصان']];
     const INTRUDER_TOPICS = [['أماكن','غرفة العمليات','صمت وتعقيم'],['سفر','مطار','بوابة وانتظار'],['أكل','شاورما','صاج وثوم'],['سيارات','دوار','لفات متكررة']];
@@ -398,8 +374,8 @@
         ],
         players:['عبداللطيف','خالد','ناصر','فهد'],
         teamA:'فريق أ', teamB:'فريق ب',
-        qaStage:'select',
-        selectedCats: ['أعلام دول','منتجات','سيارات','ون بيس','ناروتو','مصارعة'],
+        qaStage:'board',
+        selectedCats: ['أعلام دول','منتجات','سيارات','فالكونز','مصارعة','ون بيس'],
         catSearch:'',
         boardUsed:{}, boardTurn:'A', boardScoreA:0, boardScoreB:0,
         usedQs:{},
@@ -418,8 +394,8 @@
       try {
         const raw = localStorage.getItem(KEY);
         if (!raw) return defaultState();
-        const s = { ...defaultState(), ...JSON.parse(raw), view:'home', qaStage:'select' };
-        if (!Array.isArray(s.selectedCats) || s.selectedCats.length !== 6) s.selectedCats = ALL_CATS.slice(0,6).map(x=>x.name);
+        const s = { ...defaultState(), ...JSON.parse(raw), view:'home', qaStage:'board' };
+        if (!Array.isArray(s.selectedCats) || s.selectedCats.length !== 6) s.selectedCats = ['أعلام دول','منتجات','سيارات','فالكونز','مصارعة','ون بيس'];
         if (!Array.isArray(s.profiles) || !s.profiles.length) s.profiles = s.players.map(n=>({name:n,email:''}));
         return s;
       } catch { return defaultState(); }
@@ -435,7 +411,7 @@
 
     function setView(v){
       state.view = v;
-      if (v === 'qa') state.qaStage = 'select';
+      if (v === 'qa') state.qaStage = 'board';
       document.body.classList.toggle('in-game', v !== 'home');
       document.body.classList.toggle('full-board', v === 'qa');
       document.getElementById('homeNavBtn').style.display = v === 'home' ? 'none' : '';
@@ -444,16 +420,13 @@
     }
 
     function getQuestionForCat(catName, pts, forceNew=false){
-      const grp = ALL_CATS.find(c=>c.name===catName)?.group || 'عام';
-      const curated = CURATED_BANK[catName] || [];
-      const fallback = (POOL_BY_GROUP[grp] || POOL_BY_GROUP['عام']).map(([q,a,h])=>({ q, a, h }));
-      const bank = [...curated, ...fallback];
+      const bank = generateScopedQuestions(catName, 55);
       if (!state.usedQs[catName]) state.usedQs[catName] = [];
-      let pool = bank.filter((_,i)=>!state.usedQs[catName].includes(i));
-      if (!pool.length) { state.usedQs[catName] = []; pool = bank; }
-      const chosen = pool[Math.floor(Math.random()*pool.length)];
-      const idx = bank.indexOf(chosen);
+      let pool = bank.map((_,i)=>i).filter(i=>!state.usedQs[catName].includes(i));
+      if (!pool.length) { state.usedQs[catName] = []; pool = bank.map((_,i)=>i); }
+      const idx = pool[Math.floor(Math.random()*pool.length)];
       if (forceNew || !state.usedQs[catName].includes(idx)) state.usedQs[catName].push(idx);
+      const chosen = bank[idx];
       const level = pts === 600 ? 'صعب' : pts === 400 ? 'متوسط' : 'سهل';
       return { q: chosen.q, a: chosen.a, h: `${chosen.h} • مستوى ${level}` };
     }
@@ -517,7 +490,7 @@
 
     function renderPlayers(app){
       app.innerHTML = `
-        <div class="row" style="justify-content:space-between"><strong>سجل الحسابات المحلية (كل لاعب يسجل ملفه)</strong><span class="pill">${state.profiles.length} ملف</span></div>
+        <div class="row" style="justify-content:space-between"><strong>سجل الحسابات المحلية</strong><span class="pill">${state.profiles.length} ملف</span></div>
         <div class="players-list">
           ${state.profiles.map((p,i)=>{
             const active = state.players.includes(p.name);
@@ -560,8 +533,8 @@
               <div class="row">
                 <button id="qaRand">عشوائي (6)</button>
                 <button id="qaClear">مسح</button>
-                <button class="btn-gold" id="qaStart" ${state.selectedCats.length!==6?'disabled':''}>دخول اللوحة</button>
-                <button id="qaHome">الرئيسية</button>
+                <button class="btn-gold" id="qaStart" ${state.selectedCats.length!==6?'disabled':''}>تطبيق على اللوحة</button>
+                <button id="qaBackBoard">رجوع للوحة</button>
               </div>
             </div>
             <div class="two">
@@ -569,7 +542,7 @@
               <input id="qaTeamB" value="${state.teamB}" placeholder="اسم الفريق الثاني" />
             </div>
             <div class="row" style="margin-top:10px">
-              <input id="qaSearch" value="${state.catSearch}" placeholder="ابحث عن قسم (مثال: مصارعة، بادل، تنس، أعلام)..." />
+              <input id="qaSearch" value="${state.catSearch}" placeholder="ابحث عن قسم (مثال: فالكونز، مصارعة، بادل، تنس)..." />
             </div>
             ${GROUPS.map(g=>{
               const list = g.cats.filter(c=>!q || c.includes(q));
@@ -593,7 +566,6 @@
             }).join('')}
           </div>
         `;
-        document.getElementById('qaHome').onclick = () => setView('home');
         const syncTeams = () => { state.teamA=(document.getElementById('qaTeamA').value||'').trim()||'فريق أ'; state.teamB=(document.getElementById('qaTeamB').value||'').trim()||'فريق ب'; save(); };
         document.getElementById('qaTeamA').onchange = syncTeams;
         document.getElementById('qaTeamB').onchange = syncTeams;
@@ -606,6 +578,7 @@
           else if (state.selectedCats.length < 6) state.selectedCats.push(c);
           save(); render();
         });
+        document.getElementById('qaBackBoard').onclick = () => { syncTeams(); state.qaStage='board'; save(); render(); };
         document.getElementById('qaStart').onclick = () => {
           syncTeams();
           state.boardUsed = {};
