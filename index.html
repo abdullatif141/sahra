@@ -3,321 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سهرة | ألعاب الاستراحة</title>
+  <title>سهرة | جوال واحد</title>
   <style>
     :root {
-      --bg:#090a0f; --panel:#131521; --panel2:#0d0f18; --line:#282d42;
-      --txt:#f6f7fb; --muted:#a6acc2; --gold:#ffd23f; --cyan:#2de2e6; --rose:#ff4d6d; --ok:#38d996; --done:#b57bff;
+      --bg:#090b11; --panel:#131725; --panel2:#0d101b; --line:#28304a;
+      --txt:#f6f7fb; --muted:#a7b0c8; --gold:#ffd23f; --cyan:#2de2e6; --rose:#ff4d6d; --ok:#38d996;
     }
     * { box-sizing:border-box; }
     body {
       margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
-      background:radial-gradient(circle at 50% -10%, #1d2238, var(--bg) 60%);
+      background:radial-gradient(circle at 50% -10%, #1d2542, var(--bg) 62%);
       color:var(--txt); min-height:100vh; padding:16px 14px 48px;
     }
-    .wrap { max-width:580px; margin:0 auto; }
-
-    body.in-game {
-      background:radial-gradient(circle at 50% 0%, #1c2642, #06080d 72%);
-      padding-top:12px;
-    }
+    .wrap { max-width:680px; margin:0 auto; }
     body.in-game .wrap { max-width:920px; }
-    body.in-game .panel {
-      background:linear-gradient(180deg, #101627 0%, #0b0f1b 100%);
-      border:1px solid rgba(255,210,63,.35);
-      border-radius:24px;
-      padding:20px;
-      box-shadow:0 22px 55px rgba(0,0,0,.6);
+    .hero { text-align:center; margin-bottom:12px; }
+    .hero h1 { margin:0; font-size:2.2rem; font-weight:950; color:var(--gold); }
+    .hero p { margin:6px 0 0; color:var(--muted); font-size:.95rem; }
+    .suggest-banner {
+      border:2px dashed #5d6178; border-radius:18px; padding:12px 16px; text-align:center;
+      margin-bottom:12px; cursor:pointer; background:rgba(255,210,63,.06);
     }
-    .game-topbar {
-      display:flex; align-items:center; justify-content:space-between; gap:10px;
-      padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid #242e49;
-    }
-    .game-topbar-title { font-size:1.25rem; font-weight:900; color:var(--gold); letter-spacing:.2px; }
-
-    .hero { text-align:center; margin-bottom:14px; }
-    .pill-beta {
-      display:inline-block; padding:4px 14px; border-radius:999px;
-      border:1px solid rgba(255,77,109,.55); background:rgba(255,77,109,.12);
-      color:#ff8fa3; font-size:.82rem; font-weight:800; margin-bottom:10px;
-    }
-    .dots { display:flex; justify-content:center; gap:8px; margin-bottom:10px; }
-    .dots span { width:20px; height:20px; border-radius:6px; display:inline-block; box-shadow:0 3px 0 rgba(0,0,0,.35); }
-    .hero h1 { margin:0; font-size:2.5rem; font-weight:950; text-shadow:0 6px 24px rgba(255,210,63,.16); }
-    .hero p { margin:8px auto 0; max-width:440px; color:var(--muted); font-size:.98rem; line-height:1.5; }
-
-    .ad-banner {
-      border:2px dashed #5d6178; border-radius:18px; padding:13px 16px; text-align:center;
-      margin-bottom:12px; cursor:pointer;
-      background:repeating-linear-gradient(-45deg,rgba(255,255,255,.04),rgba(255,255,255,.04) 10px,rgba(255,255,255,.09) 10px,rgba(255,255,255,.09) 20px);
-    }
-    .ad-title { font-size:1.2rem; font-weight:900; }
-    .ad-sub { color:#d2d6e6; font-size:.88rem; margin-top:3px; }
-
+    .suggest-banner b { font-size:1.1rem; color:var(--gold); display:block; }
+    .suggest-banner span { color:var(--muted); font-size:.88rem; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:16px; }
     button {
-      background:var(--panel); color:var(--txt); border:1px solid var(--line);
-      border-radius:12px; padding:8px 12px; font-weight:800; font-size:.86rem; cursor:pointer;
-      transition:transform .1s ease, border-color .15s ease, background .15s ease;
-    }
-    button:active:not(:disabled) { transform:scale(.97); }
-    button.active { border-color:var(--gold); color:var(--gold); background:rgba(255,210,63,.08); }
-    button:disabled { opacity:.45; cursor:not-allowed; }
-    input, select {
       background:var(--panel2); color:var(--txt); border:1px solid var(--line);
-      border-radius:12px; padding:9px 12px; font-size:.9rem; max-width:100%;
+      border-radius:12px; padding:9px 13px; font-weight:850; font-size:.88rem; cursor:pointer;
     }
-
-    .auth-gate {
-      background:linear-gradient(180deg,#141829 0%,#0c0f1b 100%);
-      border:1px solid rgba(255,210,63,.42);
-      border-radius:24px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,.55);
+    button.active { border-color:var(--gold); color:var(--gold); background:rgba(255,210,63,.12); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    input {
+      background:var(--panel2); color:var(--txt); border:1px solid var(--line);
+      border-radius:12px; padding:9px 12px; font-size:.92rem; width:100%;
     }
-    .auth-stack { display:grid; gap:10px; margin-top:12px; }
-    .btn-login {
-      width:100%; background:var(--gold); color:#111; border:none;
-      padding:12px; border-radius:14px; font-weight:950; font-size:1rem;
-    }
-    .btn-guest {
-      width:100%; background:rgba(45,226,230,.14); color:var(--cyan);
-      border:1px solid rgba(45,226,230,.6); padding:11px; border-radius:14px;
-      font-weight:900; font-size:.96rem;
-    }
-    .auth-badge {
-      display:inline-flex; align-items:center; gap:6px; padding:4px 10px;
-      border-radius:999px; font-size:.78rem; font-weight:800;
-      border:1px solid var(--line); background:var(--panel2);
-    }
-
-    .sticky-room {
-      position:sticky; top:10px; z-index:30;
-      background:rgba(13,15,24,.95); backdrop-filter:blur(10px);
-      border:1px solid rgba(45,226,230,.45); border-radius:20px;
-      padding:12px 14px; margin-bottom:14px;
-      box-shadow:0 12px 30px rgba(0,0,0,.55);
-    }
-    .sticky-room-top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px; }
-    .sticky-room-grid { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; }
-
-    .council-bar {
-      display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center;
-      background:linear-gradient(135deg, rgba(45,226,230,.09), rgba(255,210,63,.08));
-      border:1px solid rgba(45,226,230,.35); border-radius:20px; padding:14px; margin-bottom:14px;
-    }
-    .qr-box {
-      background:#fff; color:#111; border-radius:14px; padding:8px;
-      display:flex; flex-direction:column; align-items:center; gap:4px; min-width:104px;
-    }
-    #roomQrCanvas { width:84px; height:84px; display:grid; place-items:center; }
-    .count-pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-    .count-pill { padding:6px 10px; border-radius:999px; font-size:.8rem; font-weight:900; }
-
-    .lobby-stack { display:flex; flex-direction:column; gap:14px; }
-    .poster-card {
-      position:relative; width:100%; text-align:right; border:none; border-radius:24px;
-      padding:18px 18px 16px; display:flex; align-items:center; gap:14px;
-      box-shadow:0 7px 0 rgba(0,0,0,.48); transition:transform .14s ease;
-    }
-    .poster-card:hover { transform:translateY(-2px); }
-    .poster-card.locked { opacity:.86; }
-    .art-box {
-      width:86px; height:86px; flex:0 0 86px; border-radius:18px;
-      background:rgba(255,255,255,.82); border:2px solid #0b0b0e;
-      display:grid; place-items:center; font-size:2.35rem;
-    }
-    .card-body { flex:1; min-width:0; color:#11131a; }
-    .card-title { font-size:1.75rem; font-weight:950; line-height:1.1; margin:0; }
-    .card-desc { font-size:.93rem; font-weight:700; color:#232736; margin:6px 0 10px; line-height:1.35; }
-    .card-tags { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-    .chip {
-      background:#fff; color:#11131a; border:2px solid #11131a;
-      border-radius:999px; padding:3px 11px; font-size:.78rem; font-weight:900;
-    }
-    .chip-free { background:#dcfce7; color:#065f46; border-color:#065f46; }
-    .chip-maint { background:#fee2e2; color:#991b1b; border-color:#991b1b; }
-    .arrow-circle {
-      width:38px; height:38px; flex:0 0 38px; border-radius:999px;
-      background:#11131a; color:#fff; display:grid; place-items:center; font-size:1.2rem; font-weight:900;
-    }
-
-    .panel { background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:16px; }
+    .btn-gold { background:var(--gold); color:#111; border:none; font-weight:950; }
+    .btn-cyan { background:rgba(45,226,230,.14); color:var(--cyan); border-color:var(--cyan); }
     .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .box { background:var(--panel2); border:1px dashed #39405c; border-radius:16px; padding:14px; margin-top:12px; }
-    .muted { color:var(--muted); font-size:.88rem; }
-
-    .prog-wrap { height:8px; border-radius:999px; background:#1c2235; overflow:hidden; margin:10px 0 2px; }
-    .prog-bar { height:100%; background:linear-gradient(90deg,var(--cyan),var(--gold)); transition:width .25s ease; }
-
-    .name-list { display:grid; gap:8px; margin:12px 0; }
-    .name-row { display:flex; gap:8px; align-items:center; }
-    .name-row input { flex:1; }
-
-    .pass-stage {
-      text-align:center; padding:26px 16px; border-radius:20px;
-      background:radial-gradient(circle at 50% 0%, #1b2238, var(--panel2) 70%);
-      border:1px solid var(--line); margin-top:12px; animation:popIn .2s ease;
-    }
-    @keyframes popIn { from { opacity:.4; transform:translateY(6px); } to { opacity:1; transform:none; } }
-    .pass-name { font-size:2.1rem; font-weight:950; color:var(--gold); margin:6px 0; }
-    .secret-box { margin:14px auto; max-width:520px; padding:20px; border-radius:16px; background:#090b12; border:1px solid rgba(45,226,230,.35); }
-    .secret-main { font-size:1.7rem; font-weight:950; color:var(--cyan); }
-    .secret-spy { font-size:1.45rem; font-weight:950; color:#ff9fb0; }
-
-    .ask-card {
-      margin:14px auto 0; max-width:520px; padding:14px 16px; border-radius:16px;
-      background:rgba(255,210,63,.09); border:1px solid rgba(255,210,63,.45);
-      display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
-    }
-
-    .scores-bar { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; margin-bottom:12px; }
-    .team-box {
-      padding:12px 14px; border-radius:16px; background:var(--panel2); border:2px solid var(--line);
-      display:flex; justify-content:space-between; align-items:center;
-    }
-    .team-box.active { border-color:var(--gold); box-shadow:0 0 0 1px rgba(255,210,63,.35); }
-    .board-grid { display:grid; grid-template-columns:repeat(6, minmax(110px, 1fr)); gap:8px; overflow-x:auto; padding-bottom:6px; }
+    .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.78rem; border:1px solid var(--line); background:var(--panel2); }
+    .muted { color:var(--muted); font-size:.89rem; }
+    .box { background:var(--panel2); border:1px dashed #3b466a; border-radius:16px; padding:14px; margin-top:12px; }
+    .grid-games { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; margin-top:12px; }
+    .game-card { text-align:right; border:none; border-radius:18px; padding:16px; color:#11131a; display:flex; flex-direction:column; gap:6px; font-weight:900; }
+    .players-list { display:grid; gap:8px; margin-top:10px; }
+    .p-row { display:flex; gap:8px; align-items:center; }
+    .stage { text-align:center; padding:24px 16px; border-radius:18px; background:var(--panel2); border:1px solid var(--line); margin-top:12px; }
+    .big-name { font-size:2.05rem; font-weight:950; color:var(--gold); margin:8px 0; }
+    .secret { margin:14px auto; max-width:480px; padding:18px; border-radius:16px; background:#080a10; border:1px solid rgba(45,226,230,.35); }
+    .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    .list { display:grid; gap:8px; margin-top:10px; }
+    .item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); font-weight:800; }
+    .board-grid { display:grid; grid-template-columns:repeat(6, minmax(110px,1fr)); gap:8px; overflow-x:auto; margin-top:10px; }
     .cat-col { display:flex; flex-direction:column; gap:8px; }
-    .cat-head {
-      background:linear-gradient(180deg,#1d2746,#12182c); border:1px solid rgba(45,226,230,.4);
-      border-radius:14px; padding:10px 8px; text-align:center; min-height:76px;
-      display:flex; flex-direction:column; justify-content:center; gap:6px;
-    }
-    .cat-head b { font-size:.92rem; color:var(--cyan); }
-    .cat-swap { font-size:.72rem; padding:4px 8px; border-radius:999px; }
-    .tile-btn {
-      padding:14px 8px; border-radius:14px; font-size:1.15rem; font-weight:950;
-      background:linear-gradient(180deg,#ffd23f,#e6ae00); color:#111; border:2px solid #0b0b0e;
-    }
-    .tile-btn.used { background:#181c2b; color:#646c88; border-color:var(--line); text-decoration:line-through; }
-
-    .feud-teams { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
-    .score-controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-    .score-card { background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .feud-list { display:grid; gap:8px; margin-top:10px; }
-    .feud-item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); font-weight:800; }
-    .buzz-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
-    .buzz-btn { padding:18px 12px; font-size:1.15rem; font-weight:900; border-radius:14px; }
-    .big-timer { font-size:3.2rem; font-weight:950; text-align:center; font-variant-numeric:tabular-nums; }
-    .timer-done { animation:pulseDone 1s ease-in-out infinite alternate; }
-    @keyframes pulseDone {
-      from { text-shadow:0 0 6px rgba(181,123,255,.35); }
-      to   { text-shadow:0 0 18px rgba(181,123,255,.95); }
-    }
-    .head-card { text-align:center; padding:26px 14px; border-radius:18px; background:var(--panel2); border:1px solid var(--line); margin-top:10px; }
-    .head-word { font-size:2.2rem; font-weight:950; color:var(--cyan); }
-    .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin-top:10px; }
-    .pcard { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
-    .pill { display:inline-block; padding:2px 9px; border-radius:999px; font-size:.78rem; border:1px solid var(--line); }
+    .cat-head { background:#10182e; border:1px solid rgba(45,226,230,.35); border-radius:12px; padding:10px 6px; text-align:center; display:grid; gap:6px; }
+    .tile-btn { padding:14px 6px; border-radius:12px; font-size:1.1rem; font-weight:950; background:var(--gold); color:#111; border:none; }
+    .tile-btn.used { background:#1a1f31; color:#6b7494; text-decoration:line-through; }
+    .role-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin-top:12px; }
+    .role-card { background:#122d20; border:1px solid #2b6447; border-radius:16px; padding:12px; }
+    .stepper { display:flex; justify-content:space-between; align-items:center; background:#0b1510; padding:6px 10px; border-radius:10px; margin-top:8px; }
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.78); display:none; place-items:center; padding:14px; z-index:50; }
     .modal-bg.open { display:grid; }
     .modal { width:min(460px,100%); background:var(--panel); border:1px solid var(--gold); border-radius:18px; padding:18px; }
-
-    .lb-row {
-      display:flex; justify-content:space-between; align-items:center; gap:8px;
-      padding:10px 12px; border-radius:12px; background:#121520; border:1px solid var(--line); margin-top:6px;
-    }
-    .guess-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px; }
-    .maint-box {
-      text-align:center; padding:30px 18px; border-radius:18px;
-      background:rgba(255,77,109,.08); border:1px solid rgba(255,77,109,.45);
-    }
-
-    .mafia-shell {
-      background:linear-gradient(180deg, #1d1b33 0%, #111322 100%);
-      border:1px solid rgba(196,181,253,.35);
-      border-radius:20px; padding:16px;
-    }
-    .role-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; margin-top:12px; }
-    .role-card {
-      background:linear-gradient(180deg, #1f5138 0%, #123121 100%);
-      border:2px solid #0b0b0e; border-radius:16px; padding:14px; color:#f4fff8;
-    }
-    .role-card h4 { margin:0 0 6px; font-size:1.25rem; color:var(--gold); }
-    .role-card p { margin:0 0 12px; font-size:.86rem; color:#d8f3e3; line-height:1.4; }
-    .stepper { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#0c1310; padding:6px 10px; border-radius:12px; }
-    .picker-list { display:grid; gap:6px; max-height:260px; overflow:auto; margin:12px 0; }
-    .picker-item {
-      width:100%; text-align:right; padding:11px 14px; border-radius:12px;
-      background:#151926; border:1px solid var(--line);
-    }
-    .picker-item.active { border-color:var(--gold); background:rgba(255,210,63,.14); color:var(--gold); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="hero" id="heroSection">
-      <div class="pill-beta">إطلاق تجريبي • بدون أصوات</div>
-      <div class="dots">
-        <span style="background:#3b82f6"></span>
-        <span style="background:#f97316"></span>
-        <span style="background:#8b5cf6"></span>
-        <span style="background:#10b981"></span>
-        <span style="background:#facc15"></span>
-      </div>
+    <div class="hero" id="heroEl">
       <h1>سهرة</h1>
-      <p>ألعاب مجلس واستراحة: اختر العدد، ادخل بالكود أو الباركود، والعبوا من جوالاتكم.</p>
+      <p>جوال واحد للجلسة — تمرير الأدوار والحسابات المحفوظة على جهازك.</p>
     </div>
 
-    <div class="ad-banner" id="openSupportBanner">
-      <div class="ad-title">مساحة إعلانية</div>
-      <div class="ad-sub">تبي تعلن هنا أو تدعم سهرة؟ اضغط هنا</div>
+    <div class="suggest-banner" id="openSuggest">
+      <b>اقتراحاتكم</b>
+      <span>أفكار / ملاحظات — اضغط للتواصل أو نسخ الإيميل</span>
     </div>
 
-    <div class="auth-gate" id="authGate" style="display:none">
+    <div class="panel" id="authBox" style="margin-bottom:12px">
       <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0;color:var(--gold)">دخول سهرة</h2>
-        <span class="auth-badge" id="gateStatus">بوابة الدخول</span>
+        <strong style="color:var(--gold)">حساب الجلسة</strong>
+        <span class="pill" id="accPill">غير مسجل</span>
       </div>
-      <p class="muted" style="margin:6px 0 0">سجّل حسابك لحفظ بياناتك وإحصائياتك، أو ادخل كضيف مباشرة.</p>
-      <div class="auth-stack">
-        <input id="gateName" placeholder="اسمك في الجلسة" />
-        <input id="gateEmail" type="email" placeholder="البريد الإلكتروني" />
-        <input id="gatePass" type="password" placeholder="كلمة المرور (6 أحرف فأكثر)" />
-        <button class="btn-login" id="gateLoginBtn">تسجيل دخول / إنشاء حساب</button>
-        <button class="btn-guest" id="gateGuestBtn">دخول كضيف</button>
+      <div class="two">
+        <input id="accName" placeholder="اسمك" />
+        <input id="accEmail" type="email" placeholder="بريدك لحفظ الحساب" />
       </div>
-      <div id="gateMsg" class="muted" style="margin-top:10px;color:var(--cyan)"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-gold" id="saveAccBtn">حفظ الحساب</button>
+        <button class="btn-cyan" id="guestAccBtn">دخول كضيف</button>
+        <button id="playersNavBtn">اللاعبون</button>
+        <button id="homeNavBtn" style="display:none;margin-right:auto">الرئيسية</button>
+      </div>
+      <div id="accMsg" class="muted" style="margin-top:8px;color:var(--ok)"></div>
     </div>
 
-    <div id="mainShell" style="display:none">
-      <div class="sticky-room" id="stickyRoom">
-        <div class="sticky-room-top">
-          <div class="row" style="gap:6px">
-            <span class="pill" id="roomPill">الغرفة: 48219</span>
-            <span class="pill" id="onlinePill">متصلون: 0</span>
-            <span class="auth-badge" id="userBadge">ضيف</span>
-          </div>
-          <div class="row" style="gap:6px">
-            <button id="copyRoomBtn">نسخ الكود</button>
-            <button id="signOutBtn">خروج</button>
-          </div>
-        </div>
-        <div class="sticky-room-grid">
-          <input id="joinRoomInput" placeholder="اكتب كود الغرفة للانضمام..." />
-          <button id="joinRoomBtn" style="background:var(--cyan);color:#091018">انضمام</button>
-          <button id="createRoomBtn" style="background:var(--gold);color:#111">إنشاء غرفة</button>
-        </div>
-        <div id="roomFeedback" class="muted" style="margin-top:6px;color:var(--ok)"></div>
-      </div>
-
-      <div class="panel" id="app"></div>
-    </div>
+    <div class="panel" id="app"></div>
   </div>
 
-  <div class="modal-bg" id="supportModal">
+  <div class="modal-bg" id="suggestModal">
     <div class="modal">
       <div class="row" style="justify-content:space-between">
-        <h3 style="margin:0;color:var(--gold)">ادعمنا</h3>
-        <button id="closeSupport">إغلاق</button>
+        <h3 style="margin:0;color:var(--gold)">اقتراحاتكم</h3>
+        <button id="closeSuggest">إغلاق</button>
       </div>
-      <p class="muted">بدعمك لأنك كفو تستاهل — الألعاب مجانية، ودعمك يخليها تكبر.</p>
-      <div class="row" style="margin:10px 0">
-        <button class="amt" data-amt="10">10</button>
-        <button class="amt" data-amt="25">25</button>
-        <button class="amt" data-amt="50">50</button>
-        <input id="customAmt" type="number" min="1" value="25" style="width:95px" />
+      <p class="muted">شاركنا أفكار / ملاحظات للألعاب والأسئلة على الإيميل المخصص.</p>
+      <div class="box">
+        <div>البريد: <b style="color:var(--cyan)">hklx141@gmail.com</b></div>
       </div>
-      <button id="copySupportBtn" style="width:100%;background:var(--gold);color:#111">نسخ ملخص الدعم</button>
-      <div id="payMsg" class="box muted" style="display:none"></div>
+      <div class="row" style="margin-top:12px">
+        <a id="mailLink" href="mailto:hklx141@gmail.com?subject=%D8%A7%D9%82%D8%AA%D8%B1%D8%A7%D8%AD%20%D8%A3%D9%88%20%D9%85%D9%84%D8%A7%D8%AD%D8%B8%D8%A9%20-%20%D8%B3%D9%87%D8%B1%D8%A9" style="flex:1;text-align:center;background:var(--gold);color:#111;padding:10px;border-radius:12px;font-weight:950;text-decoration:none">فتح البريد</a>
+        <button id="copyEmailBtn">نسخ الإيميل</button>
+      </div>
+      <div id="copyFeedback" class="muted" style="margin-top:8px;color:var(--ok)"></div>
     </div>
   </div>
 
@@ -328,741 +124,385 @@
         <button id="bmClose">إغلاق</button>
       </div>
       <div id="bmCat" class="muted" style="margin-top:6px"></div>
-      <div id="bmQ" style="font-size:1.25rem;font-weight:900;margin:12px 0"></div>
+      <div id="bmQ" style="font-size:1.2rem;font-weight:900;margin:12px 0"></div>
       <div id="bmA" class="box" style="display:none;color:var(--ok);font-weight:900"></div>
       <div class="row" style="margin-top:12px">
-        <button id="bmReveal">إظهار الجواب</button>
-        <button id="bmAwardTurn" style="background:var(--gold);color:#111">منح النقاط للدور الحالي</button>
-        <button id="bmSteal" style="background:var(--rose);color:#fff">خطف النقاط للفريق الآخر</button>
+        <button id="bmShow">إظهار الجواب</button>
+        <button class="btn-gold" id="bmAward">منح الدور الحالي</button>
+        <button id="bmSteal" style="background:var(--rose);color:#fff">خطف للفريق الآخر</button>
       </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" defer></script>
-
   <script>
-    const FIREBASE_CONFIG = {
-      apiKey: 'AIzaSyA_65FipbNla8CrnnGNmtFeSow-4',
-      databaseURL: 'https://sahra-d1017-default-rtdb.firebaseio.com',
-      projectId: 'sahra-d1017'
-    };
-    const LETTERS_MAINTENANCE = true;
+    const KEY = 'sahra_single_phone_v1';
+    const CONTACT_EMAIL = 'hklx141@gmail.com';
 
-    const GAME_TITLES = {
-      spy:'برا السالفة', intruder:'الدخيل', mafia:'مافيا', likely:'من تتوقع؟',
-      letters:'حروف', feud:'فاميلي فيود', fast5:'سريعة (5ث)', qa:'تحدي الاستراحة', headsup:'جوالك على راسك'
-    };
-
-    const POSTERS = [
-      { id:'support', bg:'#f7dfc4', icon:'☕', title:'ادعمنا', desc:'بدعمك لأنك كفو تستاهل، الألعاب مجانية ودعمك يخليها تكبر.', tags:['دعم'], action:'support', free:false },
-      { id:'spy', bg:'#ffd23f', icon:'🕵️', title:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد + بطاقة «من يسأل مين» ومؤقت نقاش.', tags:['3 لاعبين وأكثر','مؤقت'], free:true },
-      { id:'intruder', bg:'#2dd4bf', icon:'🎭', title:'الدخيل', desc:'تلميح مختلف للدخيل والباقين على نفس السالفة + تصويت سري وتخمين.', tags:['3-12 لاعب','تصويت سري','نقاط'], free:true },
-      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', title:'مافيا', desc:'مزامنة أونلاين + دور سري لكل جوال، إدارة ليل ونهار وتصويت حتى النهاية.', tags:['4-16 لاعب','أونلاين'], free:true },
-      { id:'likely', bg:'#fda4af', icon:'🎯', title:'من تتوقع؟', desc:'تصويت سريع على أسماء الجلسة.', tags:['حتى 12','تصويت'], free:true },
-      { id:'letters', bg:'#93c5fd', icon:'🔤', title:'حروف', desc:'تحت الصيانة حالياً لتحديث الشبكة والأسئلة.', tags:['قفل صيانة'], free:true, maint:true },
-      { id:'feud', bg:'#fde68a', icon:'🔔', title:'فاميلي فيود', desc:'خمنوا الإجابات الأعلى مع جرس أسرع فريق وأسماء فرق مخصصة.', tags:['أ vs ب','أسماء فرق'], free:true },
-      { id:'fast5', bg:'#86efac', icon:'⚡', title:'سريعة (5ث)', desc:'تحدي إجابات خاطفة قبل يخلص الوقت.', tags:['مؤقت','سرعة'], free:true },
-      { id:'qa', bg:'#fca5a5', icon:'🏆', title:'تحدي الاستراحة', desc:'لوحة 6 فئات × (200 / 400 / 600) مع خلط الفئات وخطف النقاط.', tags:['فريقين','خطف نقاط'], free:true },
-      { id:'headsup', bg:'#f5d0fe', icon:'📱', title:'جوالك على راسك', desc:'وصف الكلمات وتخمينها قبل انتهاء الوقت.', tags:['شاشة/جوال','مؤقت'], free:true }
+    const GAMES = [
+      { id:'spy', bg:'#ffd23f', icon:'🕵️', name:'برا السالفة', desc:'الكل يعرف السالفة إلا واحد بتمرير الجوال.' },
+      { id:'intruder', bg:'#2dd4bf', icon:'🎭', name:'الدخيل', desc:'تلميح مختلف للدخيل وتصويت بتمرير الجوال.' },
+      { id:'mafia', bg:'#c4b5fd', icon:'🕶️', name:'مافيا', desc:'توزيع أدوار وليل ونهار وتصويت على جوال واحد.' },
+      { id:'feud', bg:'#fde68a', icon:'🔔', name:'فاميلي فيود', desc:'فريقان + جرس + تعديل نقاط +10/-10.' },
+      { id:'qa', bg:'#fca5a5', icon:'🏆', name:'تحدي الاستراحة', desc:'لوحة 6 فئات وخطف نقاط بين فريقين.' },
+      { id:'headsup', bg:'#f5d0fe', icon:'📱', name:'جوالك على راسك', desc:'وصف وتخمين قبل انتهاء الجولة.' }
     ];
 
     const SPY_TOPICS = [
-      { topic:'في البيت', word:'استشوار' }, { topic:'في البيت', word:'ريموت التلفزيون' },
-      { topic:'في البيت', word:'مكيف' }, { topic:'في البيت', word:'بطانية' }, { topic:'في البيت', word:'قدر ضغط' },
-      { topic:'حيوان', word:'نمر' }, { topic:'حيوان', word:'بطريق' }, { topic:'حيوان', word:'جمل' }, { topic:'حيوان', word:'حصان' },
-      { topic:'أكل', word:'كبسة' }, { topic:'أكل', word:'شاورما' }, { topic:'أكل', word:'برجر' }, { topic:'أكل', word:'مندي' },
-      { topic:'مشروبات', word:'شاهي نعناع' }, { topic:'أماكن', word:'استراحة' }, { topic:'ألعاب', word:'بلايستيشن' }, { topic:'ألعاب', word:'بلوت' }
+      ['في البيت','ريموت التلفزيون'], ['أكل','كبسة'], ['مشروبات','شاهي نعناع'],
+      ['ألعاب','بلايستيشن'], ['أماكن','استراحة'], ['حيوان','حصان']
     ];
-
     const INTRUDER_TOPICS = [
-      { topic:'أماكن حساسة', word:'غرفة العمليات', hint:'تعقيم وصمت' },
-      { topic:'مفاهيم قانونية', word:'حكم غيابي', hint:'غياب وتأجيل' },
-      { topic:'مواقع تاريخية', word:'البتراء', hint:'نحت صخري' },
-      { topic:'مصطلحات مالية', word:'تضخم اقتصادي', hint:'فقدان قوة' },
-      { topic:'أجهزة دقيقة', word:'منظار إلكتروني', hint:'تكبير خفي' },
-      { topic:'عادات يومية', word:'تأجيل المنبه', hint:'خمس دقائق' }
+      ['أماكن','غرفة العمليات','صمت وتعقيم'],
+      ['سفر','مطار','بوابة وانتظار'],
+      ['أكل','شاورما','صاج وثوم'],
+      ['سيارات','دوار','لفات متكررة']
     ];
-
     const MAFIA_ROLES = {
-      citizen:   { name:'مواطن', group:'citizens', desc:'لا توجد لديك قدرات خاصة. اعتمد على نقاشك ومهارتك في الإقناع!' },
-      mafia:     { name:'مافيا', group:'mafia', desc:'كل ليلة، تتفقون على اختيار لاعب واحد لاغتياله.' },
-      doctor:    { name:'الدكتور', group:'special', desc:'كل ليلة، يمكنك إنقاذ نفسك أو لاعب آخر من محاولة قتل.' },
-      detective: { name:'المحقق', group:'special', desc:'كل ليلة، يمكنك التحقق من هوية أحد اللاعبين.' }
+      citizen:{ name:'مواطن', desc:'ناقش واكشف المافيا في التصويت.' },
+      mafia:{ name:'مافيا', desc:'اختر ضحية في الليل وأقنع المجلس.' },
+      doctor:{ name:'الدكتور', desc:'أنقذ لاعباً واحداً كل ليلة.' },
+      detective:{ name:'المحقق', desc:'تحقق من هوية لاعب كل ليلة.' }
     };
-
-    const BOARD_CATEGORIES = [
-      { name:'الرياضة', qs:{ 200:{q:'كم عدد لاعبي فريق كرة القدم داخل الملعب؟',a:'11 لاعباً'}, 400:{q:'أي منتخب توّج بكأس العالم 2022؟',a:'الأرجنتين'}, 600:{q:'كم عدد الأشواط الإضافية في مباراة كرة قدم؟',a:'شوطان (15 دقيقة لكل شوط)'} } },
-      { name:'الجغرافيا', qs:{ 200:{q:'ما عاصمة المملكة العربية السعودية؟',a:'الرياض'}, 400:{q:'ما أكبر محيط في العالم؟',a:'المحيط الهادئ'}, 600:{q:'ما الدولة العربية التي تطل على بحرين؟',a:'مصر (أو السعودية)'} } },
-      { name:'التاريخ', qs:{ 200:{q:'متى تأسست المملكة العربية السعودية الحديثة؟',a:'1932م (1351هـ)'}, 400:{q:'من هو الرحالة العربي صاحب كتاب تحفة النظار؟',a:'ابن بطوطة'}, 600:{q:'في أي قرن بدأت الثورة الصناعية؟',a:'القرن الثامن عشر'} } },
-      { name:'العلوم', qs:{ 200:{q:'ما الكوكب الأقرب إلى الشمس؟',a:'عطارد'}, 400:{q:'ما الغاز الأكثر وفرة في الغلاف الجوي للأرض؟',a:'النيتروجين'}, 600:{q:'ما العنصر الكيميائي الذي رمزه Au؟',a:'الذهب'} } },
-      { name:'ثقافة الاستراحة', qs:{ 200:{q:'كم عدد أوراق اللعب في رزمة البلوت الأساسية؟',a:'32 ورقة'}, 400:{q:'ما الاسم الشائع للقهوة السعودية الممزوجة بالهيل؟',a:'القهوة العربية'}, 600:{q:'ما اللعبة التي تعتمد على ترتيب 28 قطعة مرقمة؟',a:'الدومينو'} } },
-      { name:'سينما وألعاب', qs:{ 200:{q:'ما اسم الشركة المطورة لسلسلة GTA؟',a:'روكستار (Rockstar)'}, 400:{q:'ما اسم القارة الخيالية في مسلسل Game of Thrones؟',a:'ويستروس'}, 600:{q:'في أي سنة صدر أول جهاز PlayStation؟',a:'1994م'} } },
-      { name:'العلوم والتقنية', qs:{ 200:{q:'ماذا تعني اختصاراً كلمة QR؟',a:'Quick Response'}, 400:{q:'ما البروتوكول الآمن لتصفح المواقع؟',a:'HTTPS'}, 600:{q:'ما اسم الهجوم الذي يخدع المستخدم عبر روابط مزيفة؟',a:'التصيد (Phishing)'} } }
+    const BOARD_CATS = [
+      { name:'الرياضة', qs:{ 200:{q:'كم عدد لاعبي كرة القدم داخل الملعب؟',a:'11 لاعباً'}, 400:{q:'بطل كأس العالم 2022؟',a:'الأرجنتين'}, 600:{q:'كم مدة الشوط الإضافي؟',a:'15 دقيقة'} } },
+      { name:'الجغرافيا', qs:{ 200:{q:'عاصمة السعودية؟',a:'الرياض'}, 400:{q:'أكبر محيط؟',a:'الهادئ'}, 600:{q:'دولة تطل على بحرين؟',a:'مصر أو السعودية'} } },
+      { name:'التاريخ', qs:{ 200:{q:'توحيد السعودية؟',a:'1932م'}, 400:{q:'صاحب تحفة النظار؟',a:'ابن بطوطة'}, 600:{q:'قرن الثورة الصناعية؟',a:'الثامن عشر'} } },
+      { name:'العلوم', qs:{ 200:{q:'أقرب كوكب للشمس؟',a:'عطارد'}, 400:{q:'أكثر غاز في الجو؟',a:'النيتروجين'}, 600:{q:'رمز الذهب؟',a:'Au'} } },
+      { name:'الاستراحة', qs:{ 200:{q:'أوراق البلوت؟',a:'32 ورقة'}, 400:{q:'القهوة السعودية بالهيل؟',a:'القهوة العربية'}, 600:{q:'قطع الدومينو؟',a:'28 قطعة'} } },
+      { name:'ألعاب وأفلام', qs:{ 200:{q:'مطور GTA؟',a:'روكستار'}, 400:{q:'قارة Game of Thrones؟',a:'ويستروس'}, 600:{q:'سنة أول PlayStation؟',a:'1994م'} } }
     ];
-
     const FEUD_QS = [
       { q:'شيء تنساه دايم قبل تطلع من البيت؟', items:[['الجوال',38],['المفاتيح',27],['المحفظة',16],['الشاحن',11],['النظارة',8]] },
       { q:'أكلة تطلبها إذا جيت متأخر في الليل؟', items:[['شاورما',40],['برجر',24],['فول وتميس',15],['بيتزا',12],['بروستد',9]] }
     ];
-    const FAST5_QS = ['اذكر 3 أندية سعودية','اذكر 3 أشياء في الاستراحة','اذكر 3 دول عربية','اذكر 3 مشروبات غازية'];
-    const HEADS_DECKS = {
-      'أفلام ومسلسلات': ['تيتانيك','بريكنغ باد','جون ويك'],
-      'رياضة': ['ركلة جزاء','بطاقة حمراء','تسلل'],
-      'أكل': ['كبسة','سوشي','كنافة']
-    };
+    const HEADS_WORDS = ['تيتانيك','ركلة جزاء','كبسة','بلوت','مكيف','شاورما','حكم غيابي'];
 
-    const KEY = 'sahra_v21_state';
-    const BUZZ_KEY = 'sahra_feud_buzz';
-    const buzzChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('sahra_feud_channel') : null;
     const state = load();
-    let timers = { fast:null, spy:null };
-    let left = { fast:5, spy:45 };
-    let lastRemoteRev = 0;
-
-    let fbAuth = null, fbDb = null;
-    let currentUser = null;
-    let hasEnteredGate = false;
-    let gateMsg = '';
-    let roomFeedbackMsg = '';
-    let myPrivateMafiaRole = null;
-    let roomMembers = {};
     let activeTile = null;
-    let roomRefState = null, roomRefMembers = null;
 
     function defaultState(){
       return {
-        tab:'home', roomCode:'48219', myName:'عبداللطيف', rev:0,
-        authMode:'guest', accountEmail:'',
+        view:'home',
+        account:{ name:'عبداللطيف', email:'', mode:'guest', loggedIn:false },
         players:['أحمد','خالد','ناصر','فهد'],
-        lobbyReady:{ spy:false, intruder:false, mafia:false, likely:false },
         teamA:'فريق أ', teamB:'فريق ب',
-        spyIdx:0, spyOut:0, spyTurn:0, spyShown:false, spyDone:false, spyRevealAll:false, spyAsker:0, spyTarget:1,
-        intruderIdx:0, intruderSpy:0, intruderTurn:0, intruderShown:false, intruderPhase:'roles',
-        intruderVoteTurn:0, intruderVoteShown:false, intruderScores:{}, intruderVotes:{}, intruderVoteAwarded:false,
-        intruderGuessChoices:[], intruderGuessPicked:null, intruderGuessAwarded:false, intruderExitedOnce:false,
-        mafiaScreen:'pickRoles', mafiaRoleCounts:{ citizen:2, mafia:1, doctor:1, detective:0 },
-        mafiaRoles:[], mafiaAlive:[], mafiaTurn:0, mafiaShown:false, mafiaRound:1, mafiaStep:'nightMafia',
-        mafiaTempTarget:null, mafiaDocSave:null, mafiaNightEvent:'', mafiaLastEliminated:null, mafiaWinner:null,
-        likelyIdx:0, likelyVotes:{},
-        feudIdx:0, feudRev:[], feudStrikes:0, feudScoreA:0, feudScoreB:0, feudBuzzer:null,
-        fastIdx:0,
+        spyIdx:0, spyOut:0, spyTurn:0, spyShown:false, spyReveal:false,
+        inIdx:0, inOut:0, inTurn:0, inShown:false, inReveal:false,
+        mafiaScreen:'pick', mafiaCounts:{ citizen:2, mafia:1, doctor:1, detective:0 },
+        mafiaRoles:[], mafiaAlive:[], mafiaTurn:0, mafiaShown:false, mafiaRound:1,
+        mafiaStep:'nightMafia', mafiaTarget:null, mafiaSave:null, mafiaEvent:'', mafiaVote:null, mafiaWinner:null,
+        feudIdx:0, feudRev:[], feudScoreA:0, feudScoreB:0, buzz:null,
         boardCats:[0,1,2,3,4,5], boardUsed:{}, boardTurn:'A', boardScoreA:0, boardScoreB:0,
-        headsDeck:'أفلام ومسلسلات', headsIdx:0, headsScore:0
+        headsIdx:0, headsScore:0
       };
     }
 
     function load(){
       try {
         const raw = localStorage.getItem(KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          const merged = { ...defaultState(), ...parsed, tab:'home' };
-          if (!Array.isArray(merged.players) || merged.players.length < 2) merged.players = ['أحمد','خالد','ناصر','فهد'];
-          if (!Array.isArray(merged.boardCats) || merged.boardCats.length !== 6) merged.boardCats = [0,1,2,3,4,5];
-          return merged;
-        }
-      } catch {}
-      return defaultState();
+        if (!raw) return defaultState();
+        const s = { ...defaultState(), ...JSON.parse(raw), view:'home' };
+        if (!Array.isArray(s.players) || s.players.length < 2) s.players = ['أحمد','خالد','ناصر','فهد'];
+        return s;
+      } catch { return defaultState(); }
     }
+
     function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 
-    function generateRoomCode(){
-      return String(Math.floor(10000 + Math.random() * 90000));
-    }
-
-    function getBasePageUrl(){
-      const p = location.pathname.endsWith('/') ? `${location.pathname}index.html` : location.pathname;
-      return `${location.origin}${p}`;
-    }
-
-    function getRoomJoinUrl(){
-      return `${getBasePageUrl()}?room=${encodeURIComponent(state.roomCode)}`;
-    }
-
-    function applyQueryRoom(){
-      const qRoom = new URLSearchParams(location.search).get('room');
-      if (qRoom && qRoom.trim()) {
-        state.roomCode = qRoom.trim().toUpperCase().slice(0, 12);
-        save();
-      }
-    }
-
-    function renderRealQr(){
-      const qrEl = document.getElementById('roomQrCanvas');
-      if (!qrEl) return;
-      qrEl.innerHTML = '';
-      const url = getRoomJoinUrl();
-      if (window.QRCode) {
-        try {
-          new QRCode(qrEl, { text: url, width: 84, height: 84, correctLevel: QRCode.CorrectLevel.M });
-          return;
-        } catch {}
-      }
-      qrEl.innerHTML = `<span style="font-size:.62rem;color:#111;word-break:break-all;text-align:center">${state.roomCode}</span>`;
-    }
-
-    function hasFirebase(){
-      return Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.databaseURL.startsWith('http') && window.firebase);
-    }
-
-    function initFirebase(){
-      if (!hasFirebase()) return;
-      try {
-        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-        fbAuth = firebase.auth();
-        fbDb = firebase.database();
-
-        fbAuth.onAuthStateChanged(async (user)=>{
-          currentUser = user;
-          if (user && !user.isAnonymous) {
-            state.authMode = 'account';
-            state.accountEmail = user.email || state.accountEmail;
-            hasEnteredGate = true;
-            await loadUserProfile();
-          } else if (user && user.isAnonymous) {
-            state.authMode = 'guest';
-          }
-          await registerMemberInRoom();
-          await fetchMyPrivateRole();
-          updateGateAndShell();
-        });
-      } catch (e) {
-        gateMsg = 'تعذر تهيئة Firebase: ' + (e.message || e);
-      }
-    }
-
-    async function saveUserProfile(){
-      if (!fbDb || !currentUser || currentUser.isAnonymous) return;
-      try {
-        await fbDb.ref(`sahra_users/${currentUser.uid}`).update({
-          name: state.myName || 'لاعب',
-          email: currentUser.email || state.accountEmail || '',
-          teamA: state.teamA,
-          teamB: state.teamB,
-          updatedAt: Date.now()
-        });
-      } catch {}
-    }
-
-    async function loadUserProfile(){
-      if (!fbDb || !currentUser || currentUser.isAnonymous) return;
-      try {
-        const snap = await fbDb.ref(`sahra_users/${currentUser.uid}`).get();
-        if (snap.exists()) {
-          const prof = snap.val();
-          if (prof.name) state.myName = prof.name;
-          if (prof.teamA) state.teamA = prof.teamA;
-          if (prof.teamB) state.teamB = prof.teamB;
-          save();
-        }
-      } catch {}
-    }
-
-    async function registerMemberInRoom(){
-      if (!fbDb || !currentUser || !state.roomCode) return;
-      try {
-        await fbDb.ref(`sahra_rooms/${state.roomCode}/members/${currentUser.uid}`).set({
-          name: state.myName || 'لاعب',
-          mode: currentUser.isAnonymous ? 'guest' : 'account',
-          updatedAt: Date.now()
-        });
-      } catch {}
-    }
-
-    async function fetchMyPrivateRole(){
-      myPrivateMafiaRole = null;
-      if (!fbDb || !currentUser || !state.roomCode) return;
-      try {
-        const snap = await fbDb.ref(`sahra_rooms/${state.roomCode}/privateMafiaRoles/${currentUser.uid}`).get();
-        if (snap.exists()) myPrivateMafiaRole = snap.val();
-      } catch {}
-    }
-
-    async function publishPrivateMafiaRoles(){
-      if (!fbDb || !state.roomCode) return;
-      const memberIds = Object.keys(roomMembers || {});
-      const updates = {};
-      for (let i = 0; i < memberIds.length; i++) {
-        updates[memberIds[i]] = state.mafiaRoles[i % state.mafiaRoles.length] || 'citizen';
-      }
-      try {
-        await fbDb.ref(`sahra_rooms/${state.roomCode}/privateMafiaRoles`).set(updates);
-        if (currentUser && updates[currentUser.uid]) myPrivateMafiaRole = updates[currentUser.uid];
-      } catch {}
-    }
-
-    async function syncRoomPush(){
+    function setView(v){
+      state.view = v;
+      document.body.classList.toggle('in-game', v !== 'home');
+      document.getElementById('homeNavBtn').style.display = v === 'home' ? 'none' : '';
       save();
-      saveUserProfile();
-      if (!state.roomCode || !hasFirebase() || !fbDb) return;
-      state.rev = Date.now();
-      lastRemoteRev = state.rev;
-      try {
-        await fbDb.ref(`sahra_rooms/${state.roomCode}/state`).set({ ...state });
-      } catch {}
-    }
-
-    function detachRoomListeners(){
-      if (roomRefMembers) { roomRefMembers.off(); roomRefMembers = null; }
-      if (roomRefState) { roomRefState.off(); roomRefState = null; }
-    }
-
-    function startRoomListeners(){
-      detachRoomListeners();
-      if (!state.roomCode || !hasFirebase() || !fbDb) return;
-      roomRefMembers = fbDb.ref(`sahra_rooms/${state.roomCode}/members`);
-      roomRefMembers.on('value', snap=>{
-        roomMembers = snap.val() || {};
-        updateRoomHeader();
-        if (state.tab === 'mafia') render();
-      });
-      roomRefState = fbDb.ref(`sahra_rooms/${state.roomCode}/state`);
-      roomRefState.on('value', async snap=>{
-        const remote = snap.val();
-        if (!remote || !remote.rev || remote.rev <= lastRemoteRev) return;
-        lastRemoteRev = remote.rev;
-        const keepTab = state.tab;
-        Object.assign(state, remote);
-        state.tab = keepTab;
-        save();
-        await fetchMyPrivateRole();
-        updateRoomHeader();
-        render();
-      });
-    }
-
-    async function switchRoom(code, labelMsg){
-      const clean = (code || '').trim().toUpperCase().slice(0, 12);
-      if (!clean) return;
-      state.roomCode = clean;
-      save();
-      await registerMemberInRoom();
-      await fetchMyPrivateRole();
-      startRoomListeners();
-      roomFeedbackMsg = labelMsg || `تم الدخول إلى الغرفة ${clean}`;
-      updateRoomHeader();
       render();
     }
 
-    function stopTimers(){ Object.values(timers).forEach(clearInterval); }
-
-    function applyTimerStyle(el, sec){
-      if (!el) return;
-      el.classList.remove('timer-done');
-      if (sec <= 0) { el.style.color = 'var(--done)'; el.classList.add('timer-done'); return; }
-      if (sec > 5) { el.style.color = '#fff'; el.style.textShadow = 'none'; return; }
-      const shades = {5:'#ffc2cc',4:'#ff94a8',3:'#ff6682',2:'#ff385c',1:'#ff0a2e'};
-      el.style.color = shades[sec] || '#ff0a2e';
-    }
-
-    function publishBuzz(payload){
-      state.feudBuzzer = payload;
-      try { localStorage.setItem(BUZZ_KEY, JSON.stringify(payload)); } catch {}
-      buzzChannel?.postMessage(payload);
-      syncRoomPush();
-    }
-    buzzChannel && (buzzChannel.onmessage = e => { state.feudBuzzer = e.data; save(); if (state.tab==='feud') render(); });
-
-    function updateRoomHeader(){
-      const onlineCount = Object.keys(roomMembers || {}).length;
-      const roomPill = document.getElementById('roomPill');
-      const onlinePill = document.getElementById('onlinePill');
-      const userBadge = document.getElementById('userBadge');
-      const joinInput = document.getElementById('joinRoomInput');
-      const fbEl = document.getElementById('roomFeedback');
-      if (roomPill) roomPill.textContent = `الغرفة: ${state.roomCode}`;
-      if (onlinePill) onlinePill.textContent = `متصلون: ${onlineCount}`;
-      if (userBadge) {
-        userBadge.textContent = (currentUser && !currentUser.isAnonymous)
-          ? `حساب: ${state.myName}`
-          : `ضيف: ${state.myName}`;
-      }
-      if (joinInput && document.activeElement !== joinInput) joinInput.value = state.roomCode;
-      if (fbEl) fbEl.textContent = roomFeedbackMsg;
-    }
-
-    function updateGateAndShell(){
-      const inGame = state.tab !== 'home';
-      document.body.classList.toggle('in-game', inGame);
-      const showGate = !hasEnteredGate;
-
-      document.getElementById('authGate').style.display = showGate ? '' : 'none';
-      document.getElementById('mainShell').style.display = showGate ? 'none' : '';
-      document.getElementById('heroSection').style.display = (!showGate && !inGame) ? '' : 'none';
-      document.getElementById('openSupportBanner').style.display = (!showGate && !inGame) ? '' : 'none';
-      document.getElementById('stickyRoom').style.display = (!showGate && !inGame) ? '' : 'none';
-
-      if (showGate) {
-        document.getElementById('gateName').value = state.myName || '';
-        document.getElementById('gateEmail').value = state.accountEmail || '';
-        document.getElementById('gateMsg').textContent = gateMsg;
-        document.getElementById('gateStatus').textContent = (currentUser && !currentUser.isAnonymous) ? 'حساب مسجل' : 'بوابة الدخول';
-        return;
-      }
-
-      updateRoomHeader();
-      render();
-    }
-
-    const modal = document.getElementById('supportModal');
-    document.getElementById('openSupportBanner').onclick = () => modal.classList.add('open');
-    document.getElementById('closeSupport').onclick = () => modal.classList.remove('open');
-    document.querySelectorAll('.amt').forEach(b=>b.onclick=()=>{ document.getElementById('customAmt').value=b.dataset.amt; });
-    document.getElementById('copySupportBtn').onclick = () => {
-      const amt = document.getElementById('customAmt').value || 25;
-      navigator.clipboard?.writeText(`دعم سهرة: ${amt}`).catch(()=>{});
-      const m = document.getElementById('payMsg'); m.style.display='block'; m.textContent=`تم نسخ دعم سهرة (${amt}).`;
+    const suggestModal = document.getElementById('suggestModal');
+    document.getElementById('openSuggest').onclick = () => { document.getElementById('copyFeedback').textContent = ''; suggestModal.classList.add('open'); };
+    document.getElementById('closeSuggest').onclick = () => suggestModal.classList.remove('open');
+    document.getElementById('copyEmailBtn').onclick = () => {
+      navigator.clipboard?.writeText(CONTACT_EMAIL).catch(()=>{});
+      document.getElementById('copyFeedback').textContent = `تم نسخ ${CONTACT_EMAIL}`;
     };
 
-    document.getElementById('gateLoginBtn').onclick = async ()=>{
-      const n = (document.getElementById('gateName').value || '').trim() || 'لاعب';
-      const em = (document.getElementById('gateEmail').value || '').trim();
-      const pw = (document.getElementById('gatePass').value || '').trim();
-      state.myName = n;
-      save();
-      if (!em || !pw) { gateMsg = 'اكتب البريد الإلكتروني وكلمة المرور.'; updateGateAndShell(); return; }
-      if (!fbAuth) {
-        state.authMode = 'account'; state.accountEmail = em; hasEnteredGate = true;
-        gateMsg = ''; updateGateAndShell(); return;
-      }
-      try {
-        try { await fbAuth.signInWithEmailAndPassword(em, pw); }
-        catch (err) {
-          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
-            await fbAuth.createUserWithEmailAndPassword(em, pw);
-          } else throw err;
-        }
-        state.authMode = 'account';
-        state.accountEmail = em;
-        hasEnteredGate = true;
-        gateMsg = '';
-        await loadUserProfile();
-        state.myName = n;
-        await saveUserProfile();
-        await registerMemberInRoom();
-        startRoomListeners();
-        updateGateAndShell();
-      } catch (e) {
-        gateMsg = 'تعذر الدخول: ' + (e.message || e);
-        updateGateAndShell();
-      }
-    };
-
-    document.getElementById('gateGuestBtn').onclick = async ()=>{
-      state.myName = (document.getElementById('gateName').value || '').trim() || 'ضيف';
-      state.authMode = 'guest';
-      hasEnteredGate = true;
-      gateMsg = '';
-      save();
-      try { if (fbAuth && !fbAuth.currentUser) await fbAuth.signInAnonymously(); } catch {}
-      await registerMemberInRoom();
-      startRoomListeners();
-      updateGateAndShell();
-    };
-
-    document.getElementById('joinRoomBtn').onclick = async ()=>{
-      const code = document.getElementById('joinRoomInput').value;
-      await switchRoom(code, `انضممت للغرفة ${code.trim().toUpperCase()}`);
-    };
-
-    document.getElementById('createRoomBtn').onclick = async ()=>{
-      const newCode = generateRoomCode();
-      state.rev = 0;
-      lastRemoteRev = 0;
-      await switchRoom(newCode, `تم إنشاء غرفة جديدة: ${newCode}`);
-      await syncRoomPush();
-    };
-
-    document.getElementById('copyRoomBtn').onclick = ()=>{
-      navigator.clipboard?.writeText(getRoomJoinUrl()).catch(()=>{});
-      roomFeedbackMsg = `تم نسخ رابط الغرفة ${state.roomCode}`;
-      updateRoomHeader();
-    };
-
-    document.getElementById('signOutBtn').onclick = async ()=>{
-      try { if (fbAuth?.currentUser) await fbAuth.signOut(); } catch {}
-      detachRoomListeners();
-      hasEnteredGate = false;
-      state.tab = 'home';
-      updateGateAndShell();
-    };
-
-    function backBar(app){
-      if (state.tab === 'home') return;
-      const bar = document.createElement('div');
-      bar.className = 'game-topbar';
-      bar.innerHTML = `<button id="backHome">← الرئيسية</button><div class="game-topbar-title">${GAME_TITLES[state.tab] || 'لعبة'}</div><span class="muted">غرفة ${state.roomCode}</span>`;
-      app.prepend(bar);
-      bar.querySelector('#backHome').onclick = ()=>{
-        if (state.tab === 'intruder') state.intruderExitedOnce = true;
-        state.tab = 'home';
-        syncRoomPush();
-        updateGateAndShell();
-      };
+    function syncAccountUI(){
+      document.getElementById('accName').value = state.account.name || '';
+      document.getElementById('accEmail').value = state.account.email || '';
+      document.getElementById('accPill').textContent = state.account.loggedIn
+        ? (state.account.mode === 'account' ? `حساب: ${state.account.name}` : `ضيف: ${state.account.name}`)
+        : 'غير مسجل';
     }
 
-    function setPlayerCountQuick(count){
-      const current = [...state.players];
-      while (current.length < count) current.push(`لاعب ${current.length+1}`);
-      state.players = current.slice(0, count);
-      syncRoomPush();
-    }
+    document.getElementById('saveAccBtn').onclick = () => {
+      state.account.name = (document.getElementById('accName').value || '').trim() || 'لاعب';
+      state.account.email = (document.getElementById('accEmail').value || '').trim();
+      state.account.mode = 'account';
+      state.account.loggedIn = true;
+      document.getElementById('accMsg').textContent = 'تم حفظ الحساب محلياً على هذا الجهاز.';
+      save(); syncAccountUI();
+    };
+    document.getElementById('guestAccBtn').onclick = () => {
+      state.account.name = (document.getElementById('accName').value || '').trim() || 'ضيف';
+      state.account.mode = 'guest';
+      state.account.loggedIn = true;
+      document.getElementById('accMsg').textContent = 'تم الدخول كضيف.';
+      save(); syncAccountUI();
+    };
 
-    function renderNamesLobby(app, gameKey, title, onStart){
-      const rows = state.players.map((p,i)=>`
-        <div class="name-row">
-          <span class="pill">${i+1}</span>
-          <input class="p-input" data-idx="${i}" value="${p}" placeholder="اسم اللاعب ${i+1}" />
-          ${state.players.length > 2 ? `<button class="p-del" data-idx="${i}">حذف</button>` : ''}
-        </div>
-      `).join('');
-      app.innerHTML = `<div class="box" style="margin-top:0"><h3 style="margin:0 0 6px;color:var(--gold)">${title} — إدخال الأسماء</h3><div class="name-list">${rows}</div><div class="row"><button id="addPlayerBtn">+ إضافة لاعب</button><button id="startGameBtn" style="background:var(--gold);color:#111;margin-right:auto">بدء اللعبة</button></div></div>`;
-      const syncInputs = ()=>{ state.players = [...app.querySelectorAll('.p-input')].map((inp,i)=>inp.value.trim() || `لاعب ${i+1}`); };
-      document.getElementById('addPlayerBtn').onclick = ()=>{ syncInputs(); if (state.players.length < 16) state.players.push(`لاعب ${state.players.length+1}`); save(); render(); };
-      app.querySelectorAll('.p-del').forEach(btn=>{ btn.onclick = ()=>{ syncInputs(); const idx = +btn.dataset.idx; if (state.players.length > 2) state.players.splice(idx,1); save(); render(); }; });
-      document.getElementById('startGameBtn').onclick = ()=>{ syncInputs(); state.lobbyReady[gameKey] = true; onStart?.(); syncRoomPush(); render(); };
-    }
-
-    function renderMaintenance(app, name){
-      app.innerHTML = `<div class="maint-box"><div style="font-size:2.4rem">🔒🛠️</div><h2 style="margin:8px 0;color:#ff9fb0">${name} تحت الصيانة</h2><p class="muted">نحدّث الشبكة والأسئلة حالياً، وبترجع قريب.</p><button id="mBackBtn" style="background:var(--gold);color:#111">العودة للرئيسية</button></div>`;
-      document.getElementById('mBackBtn').onclick = ()=>{ state.tab='home'; updateGateAndShell(); };
-    }
+    document.getElementById('homeNavBtn').onclick = () => setView('home');
+    document.getElementById('playersNavBtn').onclick = () => setView('players');
 
     function render(){
-      stopTimers();
       const app = document.getElementById('app');
-      const map = {
-        home:renderHome, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia,
-        likely:renderLikely, letters:renderLetters, feud:renderFeud, fast5:renderFast5,
-        qa:renderBoardGame, headsup:renderHeadsUp
-      };
-      (map[state.tab] || renderHome)(app);
-      backBar(app);
-      if (state.tab === 'home') renderRealQr();
+      const map = { home:renderHome, players:renderPlayers, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia, feud:renderFeud, qa:renderBoard, headsup:renderHeadsUp };
+      (map[state.view] || renderHome)(app);
     }
 
     function renderHome(app){
-      const counts = [3,4,5,6,8,10,12];
       app.innerHTML = `
-        <div class="council-bar">
-          <div>
-            <b style="color:var(--gold)">شاشة المجلس وعدد اللاعبين</b>
-            <div class="muted">العدد الحالي: <b>${state.players.length}</b> • كود الدخول: <b style="color:var(--cyan)">${state.roomCode}</b></div>
-            <div class="count-pills">
-              ${counts.map(c=>`<button class="count-pill ${state.players.length===c?'active':''}" data-c="${c}">${c} لاعبين</button>`).join('')}
-            </div>
-          </div>
-          <div class="qr-box">
-            <div id="roomQrCanvas"></div>
-            <span style="font-size:.72rem;font-weight:900">${state.roomCode}</span>
-          </div>
+        <div class="row" style="justify-content:space-between">
+          <strong>الألعاب المتاحة</strong>
+          <span class="pill">${state.players.length} لاعبين</span>
         </div>
-
-        <div class="lobby-stack">
-          ${POSTERS.map(p=>`
-            <button class="poster-card ${p.maint?'locked':''}" data-id="${p.id}" data-action="${p.action||''}" style="background:${p.bg}">
-              <div class="art-box">${p.icon}</div>
-              <div class="card-body">
-                <h2 class="card-title">${p.title}</h2>
-                <div class="card-desc">${p.desc}</div>
-                <div class="card-tags">
-                  ${p.free ? '<span class="chip chip-free">مجاناً</span>' : ''}
-                  ${p.maint ? '<span class="chip chip-maint">قفل صيانة</span>' : ''}
-                  ${p.tags.map(t=>`<span class="chip">${t}</span>`).join('')}
-                </div>
-              </div>
-              <div class="arrow-circle">${p.maint?'🔒':'&lt;'}</div>
+        <div class="grid-games">
+          ${GAMES.map(g => `
+            <button class="game-card" data-id="${g.id}" style="background:${g.bg}">
+              <div style="font-size:1.7rem">${g.icon}</div>
+              <div style="font-size:1.15rem">${g.name}</div>
+              <div style="font-size:.83rem;color:#222">${g.desc}</div>
             </button>
           `).join('')}
-        </div>`;
-
-      app.querySelectorAll('.count-pill').forEach(b=>{ b.onclick = ()=>{ setPlayerCountQuick(+b.dataset.c); render(); }; });
-      app.querySelectorAll('.poster-card').forEach(btn=>{
-        btn.onclick = ()=>{
-          if (btn.dataset.action === 'support') { modal.classList.add('open'); return; }
-          const id = btn.dataset.id;
-          if (['spy','intruder','mafia','likely'].includes(id)) state.lobbyReady[id] = false;
-          state.tab = id;
-          syncRoomPush();
-          updateGateAndShell();
-        };
-      });
+        </div>
+      `;
+      app.querySelectorAll('.game-card').forEach(b => b.onclick = () => setView(b.dataset.id));
     }
 
-    function newSpyRound(){
-      state.spyIdx = Math.floor(Math.random()*SPY_TOPICS.length);
-      state.spyOut = Math.floor(Math.random()*state.players.length);
-      state.spyTurn=0; state.spyShown=false; state.spyDone=false; state.spyRevealAll=false;
-      state.spyAsker = 0; state.spyTarget = Math.min(1, state.players.length-1); left.spy = 45;
+    function renderPlayers(app){
+      app.innerHTML = `
+        <div class="players-list">
+          ${state.players.map((p,i)=>`
+            <div class="p-row">
+              <span class="pill">${i+1}</span>
+              <input class="p-in" data-i="${i}" value="${p}" />
+              ${state.players.length>2?`<button class="p-del" data-i="${i}">حذف</button>`:''}
+            </div>
+          `).join('')}
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button id="addP">+ لاعب</button>
+          <button class="btn-gold" id="saveP" style="margin-right:auto">حفظ</button>
+        </div>
+      `;
+      const sync = () => { state.players = [...app.querySelectorAll('.p-in')].map((el,i)=>el.value.trim()||`لاعب ${i+1}`); };
+      document.getElementById('addP').onclick = () => { sync(); if(state.players.length<16) state.players.push(`لاعب ${state.players.length+1}`); save(); render(); };
+      app.querySelectorAll('.p-del').forEach(b => b.onclick = () => { sync(); state.players.splice(+b.dataset.i,1); save(); render(); });
+      document.getElementById('saveP').onclick = () => { sync(); save(); setView('home'); };
     }
+
     function renderSpy(app){
-      if (!state.lobbyReady.spy) return renderNamesLobby(app, 'spy', 'برا السالفة', newSpyRound);
-      if (state.spyOut >= state.players.length) newSpyRound();
-      const item = SPY_TOPICS[state.spyIdx % SPY_TOPICS.length], name = state.players[state.spyTurn], isOut = state.spyTurn === state.spyOut;
-      const pct = Math.round(((state.spyTurn + (state.spyDone?1:0)) / state.players.length) * 100);
-      const asker = state.players[state.spyAsker % state.players.length], target = state.players[state.spyTarget % state.players.length];
-      app.innerHTML = `<div class="row"><button id="spNames">تعديل الأسماء</button><button id="spNew">جولة جديدة</button><button id="spRev">${state.spyRevealAll?'إخفاء من برا':'كشف من برا'}</button></div><div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div><div class="pass-stage">${state.spyDone ? `<div class="pass-name">نقاش المجلس الآن</div><div class="ask-card"><div><b>${asker}</b> يسأل <b>${target}</b></div><div class="row"><span class="pill" id="spyTimerTxt">${left.spy}ث</span><button id="spyTimerGo">مؤقت</button><button id="spyPairNext">تبديل الدور</button></div></div><div class="secret-box"><div>الفئة: <b>${item.topic}</b></div><div class="secret-main">الكلمة: ${item.word}</div>${state.spyRevealAll?`<div class="secret-spy">برا السالفة: ${state.players[state.spyOut]}</div>`:''}</div><button id="spAgain" style="background:var(--gold);color:#111">جولة جديدة</button>` : `<div class="muted">مرّر الجوال إلى (${state.spyTurn+1} / ${state.players.length})</div><div class="pass-name">${name}</div>${!state.spyShown?`<button id="spShow" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري يا ${name}</button>`:`<div class="secret-box">${isOut?`<div class="secret-spy">أنت برا السالفة</div><div class="muted">الفئة: <b>${item.topic}</b></div>`:`<div class="muted">الفئة: <b>${item.topic}</b></div><div class="secret-main">الكلمة: ${item.word}</div>`}</div><div class="row" style="justify-content:center;gap:10px"><button id="spHide">إخفاء سريع</button><button id="spNext" style="background:var(--gold);color:#111">${state.spyTurn+1<state.players.length?'تسليم للي بعده':'بدء نقاش المجلس'}</button></div>`}`}</div>`;
-      document.getElementById('spNames').onclick = ()=>{ state.lobbyReady.spy = false; render(); };
-      document.getElementById('spNew').onclick = ()=>{ newSpyRound(); syncRoomPush(); render(); };
-      document.getElementById('spAgain')?.addEventListener('click',()=>{ newSpyRound(); syncRoomPush(); render(); });
-      document.getElementById('spRev').onclick = ()=>{ state.spyRevealAll = !state.spyRevealAll; syncRoomPush(); render(); };
-      document.getElementById('spShow')?.addEventListener('click',()=>{ state.spyShown = true; save(); render(); });
-      document.getElementById('spHide')?.addEventListener('click',()=>{ state.spyShown = false; save(); render(); });
-      document.getElementById('spNext')?.addEventListener('click',()=>{ state.spyShown = false; if (state.spyTurn+1 < state.players.length) state.spyTurn++; else { state.spyDone = true; left.spy = 45; } syncRoomPush(); render(); });
-      document.getElementById('spyPairNext')?.addEventListener('click',()=>{ state.spyAsker = (state.spyAsker + 1) % state.players.length; state.spyTarget = (state.spyAsker + 1) % state.players.length; left.spy = 45; syncRoomPush(); render(); });
-      document.getElementById('spyTimerGo')?.addEventListener('click',()=>{ clearInterval(timers.spy); left.spy = 45; timers.spy = setInterval(()=>{ left.spy = Math.max(0, left.spy - 1); const el = document.getElementById('spyTimerTxt'); if (el) el.textContent = `${left.spy}ث`; if (left.spy <= 0) clearInterval(timers.spy); }, 1000); });
+      const [topic, word] = SPY_TOPICS[state.spyIdx % SPY_TOPICS.length];
+      const turn = state.spyTurn % state.players.length, out = state.spyOut % state.players.length;
+      app.innerHTML = `
+        <div class="row"><button id="spNew">جولة جديدة</button><button id="spRev">${state.spyReveal?'إخفاء':'كشف من برا'}</button><span class="pill">${turn+1}/${state.players.length}</span></div>
+        <div class="stage">
+          <div class="muted">مرّر الجوال إلى</div>
+          <div class="big-name">${state.players[turn]}</div>
+          ${!state.spyShown ? `<button class="btn-gold" id="spShow">اكشف دوري</button>`
+            : `<div class="secret"><div class="muted">الفئة: <b>${topic}</b></div><div style="font-size:1.5rem;font-weight:950;color:${turn===out?'var(--rose)':'var(--cyan)'}">${turn===out?'أنت برا السالفة':word}</div></div>
+               <div class="row" style="justify-content:center"><button id="spHide">إخفاء</button><button class="btn-gold" id="spNext">التالي</button></div>`}
+          ${state.spyReveal?`<div class="box" style="color:var(--rose)">برا السالفة: <b>${state.players[out]}</b></div>`:''}
+        </div>
+      `;
+      document.getElementById('spNew').onclick = () => { state.spyIdx=Math.floor(Math.random()*SPY_TOPICS.length); state.spyOut=Math.floor(Math.random()*state.players.length); state.spyTurn=0; state.spyShown=false; state.spyReveal=false; save(); render(); };
+      document.getElementById('spRev').onclick = () => { state.spyReveal=!state.spyReveal; save(); render(); };
+      document.getElementById('spShow')?.addEventListener('click',()=>{ state.spyShown=true; render(); });
+      document.getElementById('spHide')?.addEventListener('click',()=>{ state.spyShown=false; render(); });
+      document.getElementById('spNext')?.addEventListener('click',()=>{ state.spyShown=false; state.spyTurn++; save(); render(); });
     }
 
-    function renderBoardGame(app){
-      const boardModal = document.getElementById('boardModal');
-      const cols = state.boardCats.map((catIdx, cPos)=>{
-        const cat = BOARD_CATEGORIES[catIdx % BOARD_CATEGORIES.length];
-        return `<div class="cat-col"><div class="cat-head"><b>${cat.name}</b><button class="cat-swap" data-pos="${cPos}">تبديل</button></div>${[200,400,600].map(p=>{ const key = `${cPos}_${p}`; const used = Boolean(state.boardUsed[key]); return `<button class="tile-btn ${used?'used':''}" data-pos="${cPos}" data-pts="${p}" ${used?'disabled':''}>${p}</button>`; }).join('')}</div>`;
-      }).join('');
-      app.innerHTML = `<div class="scores-bar"><div class="team-box ${state.boardTurn==='A'?'active':''}"><b>${state.teamA}</b><span class="pill">${state.boardScoreA}</span></div><div class="row" style="justify-content:center"><button id="bdShuffle" style="background:var(--gold);color:#111">اخلط الفئات</button><button id="bdReset">تصفير</button></div><div class="team-box ${state.boardTurn==='B'?'active':''}"><b>${state.teamB}</b><span class="pill">${state.boardScoreB}</span></div></div><div class="board-grid">${cols}</div>`;
-      document.getElementById('bdShuffle').onclick = ()=>{ state.boardCats = BOARD_CATEGORIES.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,6); state.boardUsed = {}; syncRoomPush(); render(); };
-      document.getElementById('bdReset').onclick = ()=>{ state.boardUsed = {}; state.boardScoreA = 0; state.boardScoreB = 0; state.boardTurn = 'A'; syncRoomPush(); render(); };
-      app.querySelectorAll('.cat-swap').forEach(b=>{ b.onclick = ()=>{ const pos = +b.dataset.pos; const usedSet = new Set(state.boardCats); const next = BOARD_CATEGORIES.map((_,i)=>i).find(i=>!usedSet.has(i)); if (next !== undefined) state.boardCats[pos] = next; syncRoomPush(); render(); }; });
-      app.querySelectorAll('.tile-btn').forEach(b=>{ b.onclick = ()=>{ const pos = +b.dataset.pos, pts = +b.dataset.pts; const cat = BOARD_CATEGORIES[state.boardCats[pos] % BOARD_CATEGORIES.length]; const item = cat.qs[pts]; activeTile = { key:`${pos}_${pts}`, pts }; document.getElementById('bmTitle').textContent = `${pts} نقطة`; document.getElementById('bmCat').textContent = `الفئة: ${cat.name}`; document.getElementById('bmQ').textContent = item.q; const ansEl = document.getElementById('bmA'); ansEl.style.display = 'none'; ansEl.textContent = `الجواب: ${item.a}`; boardModal.classList.add('open'); }; });
-      document.getElementById('bmClose').onclick = ()=> boardModal.classList.remove('open');
-      document.getElementById('bmReveal').onclick = ()=>{ document.getElementById('bmA').style.display = 'block'; };
-      document.getElementById('bmAwardTurn').onclick = ()=>{ if (!activeTile) return; if (state.boardTurn === 'A') state.boardScoreA += activeTile.pts; else state.boardScoreB += activeTile.pts; state.boardUsed[activeTile.key] = true; state.boardTurn = state.boardTurn === 'A' ? 'B' : 'A'; activeTile = null; boardModal.classList.remove('open'); syncRoomPush(); render(); };
-      document.getElementById('bmSteal').onclick = ()=>{ if (!activeTile) return; if (state.boardTurn === 'A') state.boardScoreB += activeTile.pts; else state.boardScoreA += activeTile.pts; state.boardUsed[activeTile.key] = true; state.boardTurn = state.boardTurn === 'A' ? 'B' : 'A'; activeTile = null; boardModal.classList.remove('open'); syncRoomPush(); render(); };
-    }
-
-    function ensureIntruderScores(){ state.players.forEach(p=>{ if (typeof state.intruderScores[p] !== 'number') state.intruderScores[p] = 0; }); }
-    function buildIntruderChoices(correctWord){ const pool = INTRUDER_TOPICS.map(x=>x.word).filter(w=>w !== correctWord).sort(()=>Math.random()-.5); return [correctWord, ...pool.slice(0,7)].sort(()=>Math.random()-.5); }
-    function newIntruder(){ ensureIntruderScores(); state.intruderIdx = Math.floor(Math.random()*INTRUDER_TOPICS.length); state.intruderSpy = Math.floor(Math.random()*state.players.length); state.intruderTurn=0; state.intruderShown=false; state.intruderPhase='roles'; state.intruderVoteTurn=0; state.intruderVoteShown=false; state.intruderVotes={}; state.intruderVoteAwarded=false; const w = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length].word; state.intruderGuessChoices = buildIntruderChoices(w); state.intruderGuessPicked=null; state.intruderGuessAwarded=false; }
     function renderIntruder(app){
-      if (!state.lobbyReady.intruder) return renderNamesLobby(app, 'intruder', 'الدخيل', newIntruder);
-      ensureIntruderScores(); if (state.intruderSpy >= state.players.length || !state.intruderGuessChoices.length) newIntruder();
-      const t = INTRUDER_TOPICS[state.intruderIdx % INTRUDER_TOPICS.length], spyName = state.players[state.intruderSpy], voters = state.players.filter(p=>p !== spyName);
-      let stageHtml = '';
-      if (state.intruderPhase === 'roles') { const name = state.players[state.intruderTurn], isSpy = state.intruderTurn === state.intruderSpy; stageHtml = `<div class="muted">مرّر الجوال إلى (${state.intruderTurn+1}/${state.players.length})</div><div class="pass-name">${name}</div>` + (!state.intruderShown ? `<button id="inShow" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري يا ${name}</button>` : `<div class="secret-box">${isSpy?`<div class="secret-spy">أنت الدخيل</div><div class="muted">تلميحك: ${t.hint}</div>`:`<div class="muted">الفئة: <b>${t.topic}</b></div><div class="secret-main">الكلمة: ${t.word}</div>`}</div><button id="inNext">${state.intruderTurn+1<state.players.length?'إخفاء وتسليم للي بعده':'بدء التصويت السري'}</button>`); }
-      else if (state.intruderPhase === 'vote') { const voter = voters[state.intruderVoteTurn] || voters[0], picked = state.intruderVotes[voter]; stageHtml = `<div class="muted">تصويت سري (${state.intruderVoteTurn+1}/${voters.length})</div><div class="pass-name">${voter}</div>` + (!state.intruderVoteShown ? `<button id="inVoteShow" style="background:var(--gold);color:#111;padding:12px 22px">ابدأ تصويت ${voter}</button>` : `<div class="row" style="justify-content:center;margin:10px 0">${state.players.map(target=>`<button class="vote-pick ${picked===target?'active':''}" data-target="${target}">${target}</button>`).join('')}</div><button id="inVoteNext" style="background:var(--gold);color:#111" ${!picked?'disabled':''}>${state.intruderVoteTurn+1<voters.length?'التالي':'تخمين الدخيل'}</button>`); }
-      else if (state.intruderPhase === 'guess') { stageHtml = `<div class="pass-name">تخمين ${spyName} (الدخيل)</div><div class="guess-grid">${state.intruderGuessChoices.map((w,i)=>`<button class="guess-btn" data-idx="${i}">${w}</button>`).join('')}</div>`; }
-      else { stageHtml = `<div class="pass-name">النتيجة</div><div class="secret-box"><div class="secret-main">${t.word}</div><div class="secret-spy">الدخيل: ${spyName}</div></div><button id="inNextRound" style="background:var(--gold);color:#111">جولة جديدة</button>`; }
-      const lb = [...state.players].map(n=>({n,p:state.intruderScores[n]||0})).sort((a,b)=>b.p-a.p);
-      app.innerHTML = `<div class="row"><button id="inNames">الأسماء</button><button id="inNew">جولة جديدة</button><button id="inResetPts">تصفير النقاط</button></div><div class="pass-stage">${stageHtml}</div><div class="box"><b>النقاط</b>${lb.map(r=>`<div class="lb-row"><span>${r.n}</span><span class="pill">${r.p}</span></div>`).join('')}</div>`;
-      document.getElementById('inNames').onclick = ()=>{ state.intruderExitedOnce=true; state.lobbyReady.intruder=false; render(); };
-      document.getElementById('inNew').onclick = ()=>{ newIntruder(); syncRoomPush(); render(); };
-      document.getElementById('inResetPts').onclick = ()=>{ state.intruderScores={}; newIntruder(); syncRoomPush(); render(); };
-      document.getElementById('inShow')?.addEventListener('click',()=>{ state.intruderShown=true; save(); render(); });
-      document.getElementById('inNext')?.addEventListener('click',()=>{ state.intruderShown=false; if(state.intruderTurn+1<state.players.length) state.intruderTurn++; else { state.intruderPhase='vote'; state.intruderVoteTurn=0; state.intruderVoteShown=false; } syncRoomPush(); render(); });
-      document.getElementById('inVoteShow')?.addEventListener('click',()=>{ state.intruderVoteShown=true; save(); render(); });
-      app.querySelectorAll('.vote-pick').forEach(b=>b.onclick=()=>{ state.intruderVotes[voters[state.intruderVoteTurn]]=b.dataset.target; save(); render(); });
-      document.getElementById('inVoteNext')?.addEventListener('click',()=>{ state.intruderVoteShown=false; if(state.intruderVoteTurn+1<voters.length) state.intruderVoteTurn++; else { if(!state.intruderVoteAwarded){ voters.forEach(v=>{ if(state.intruderVotes[v]===spyName) state.intruderScores[v]=(state.intruderScores[v]||0)+1; }); state.intruderVoteAwarded=true; } state.intruderPhase='guess'; } syncRoomPush(); render(); });
-      app.querySelectorAll('.guess-btn').forEach(b=>b.onclick=()=>{ const picked=state.intruderGuessChoices[+b.dataset.idx]; state.intruderGuessPicked=picked; if(!state.intruderGuessAwarded && picked===t.word){ state.intruderScores[spyName]=(state.intruderScores[spyName]||0)+2; state.intruderGuessAwarded=true; } state.intruderPhase='final'; syncRoomPush(); render(); });
-      document.getElementById('inNextRound')?.addEventListener('click',()=>{ newIntruder(); syncRoomPush(); render(); });
+      const [topic, word, hint] = INTRUDER_TOPICS[state.inIdx % INTRUDER_TOPICS.length];
+      const turn = state.inTurn % state.players.length, out = state.inOut % state.players.length;
+      app.innerHTML = `
+        <div class="row"><button id="inNew">جولة جديدة</button><button id="inRev">${state.inReveal?'إخفاء':'كشف الدخيل'}</button><span class="pill">${turn+1}/${state.players.length}</span></div>
+        <div class="stage">
+          <div class="muted">مرّر الجوال إلى</div>
+          <div class="big-name">${state.players[turn]}</div>
+          ${!state.inShown ? `<button class="btn-gold" id="inShow">اكشف دوري</button>`
+            : `<div class="secret">${turn===out?`<div style="font-size:1.4rem;font-weight:950;color:var(--rose)">أنت الدخيل — تلميحك: ${hint}</div>`:`<div class="muted">الفئة: <b>${topic}</b></div><div style="font-size:1.5rem;font-weight:950;color:var(--cyan)">${word}</div>`}</div>
+               <div class="row" style="justify-content:center"><button id="inHide">إخفاء</button><button class="btn-gold" id="inNext">التالي</button></div>`}
+          ${state.inReveal?`<div class="box" style="color:var(--rose)">الدخيل: <b>${state.players[out]}</b> — الكلمة: <b>${word}</b></div>`:''}
+        </div>
+      `;
+      document.getElementById('inNew').onclick = () => { state.inIdx=Math.floor(Math.random()*INTRUDER_TOPICS.length); state.inOut=Math.floor(Math.random()*state.players.length); state.inTurn=0; state.inShown=false; state.inReveal=false; save(); render(); };
+      document.getElementById('inRev').onclick = () => { state.inReveal=!state.inReveal; save(); render(); };
+      document.getElementById('inShow')?.addEventListener('click',()=>{ state.inShown=true; render(); });
+      document.getElementById('inHide')?.addEventListener('click',()=>{ state.inShown=false; render(); });
+      document.getElementById('inNext')?.addEventListener('click',()=>{ state.inShown=false; state.inTurn++; save(); render(); });
     }
 
-    function totalSelectedRoles(){ return Object.values(state.mafiaRoleCounts).reduce((a,b)=>a+(b||0),0); }
-    function initMafiaRoleCounts(){ const n = state.players.length, mafia = Math.max(1, Math.floor(n/4)), doc = n>=4?1:0, det = n>=6?1:0; state.mafiaRoleCounts = { citizen:Math.max(1,n-mafia-doc-det), mafia, doctor:doc, detective:det }; }
-    function dealMafiaGame(){ const pool = []; Object.entries(state.mafiaRoleCounts).forEach(([r,c])=>{ for(let i=0;i<(c||0);i++) pool.push(r); }); while(pool.length<state.players.length) pool.push('citizen'); pool.length = state.players.length; pool.sort(()=>Math.random()-.5); state.mafiaRoles = pool; state.mafiaAlive = state.players.map(()=>true); state.mafiaTurn=0; state.mafiaShown=false; state.mafiaRound=1; state.mafiaStep='nightMafia'; state.mafiaTempTarget=null; state.mafiaDocSave=null; state.mafiaLastEliminated=null; state.mafiaWinner=null; state.mafiaScreen='pass'; publishPrivateMafiaRoles(); }
-    function checkMafiaWin(){ const alive = state.mafiaAlive.map((ok,i)=>ok?i:-1).filter(i=>i>=0); const m = alive.filter(i=>state.mafiaRoles[i]==='mafia').length, c = alive.length - m; if (m===0) return 'citizens'; if (m===1 && c===2) return null; if (m>=c) return 'mafia'; return null; }
-    function openMafiaPicker(title, allowNone, onConfirm){ let picked = null; const alive = state.players.map((name,i)=>({name,i})).filter(x=>state.mafiaAlive[x.i]); const modalEl = document.createElement('div'); modalEl.className = 'modal-bg open'; modalEl.innerHTML = `<div class="modal"><h3 style="margin:0 0 8px;color:var(--gold)">${title}</h3><div class="picker-list">${allowNone?'<button class="picker-item" data-val="none">لا أحد</button>':''}${alive.map(x=>`<button class="picker-item" data-val="${x.i}">${x.name}</button>`).join('')}</div><div class="row" style="justify-content:space-between"><button id="mpCancel">إلغاء</button><button id="mpOk" style="background:var(--gold);color:#111" disabled>اختيار</button></div></div>`; document.body.appendChild(modalEl); modalEl.querySelectorAll('.picker-item').forEach(b=>b.onclick=()=>{ modalEl.querySelectorAll('.picker-item').forEach(x=>x.classList.remove('active')); b.classList.add('active'); picked=b.dataset.val==='none'?'none':+b.dataset.val; modalEl.querySelector('#mpOk').disabled=false; }); modalEl.querySelector('#mpCancel').onclick = ()=>modalEl.remove(); modalEl.querySelector('#mpOk').onclick = ()=>{ modalEl.remove(); onConfirm(picked); }; }
     function renderMafia(app){
-      if (!state.lobbyReady.mafia) return renderNamesLobby(app, 'mafia', 'مافيا', ()=>{ initMafiaRoleCounts(); state.mafiaScreen='pickRoles'; });
-      if (state.mafiaScreen === 'pickRoles') { const targetCount = state.players.length, currentTotal = totalSelectedRoles(); app.innerHTML = `<div class="mafia-shell"><div class="row" style="justify-content:space-between"><h3 style="margin:0;color:var(--gold)">اختيار الأدوار (${currentTotal}/${targetCount})</h3><button id="mfBackNames">الأسماء</button></div><div class="role-grid">${Object.entries(MAFIA_ROLES).map(([k,r])=>`<div class="role-card"><h4>${r.name}</h4><p>${r.desc}</p><div class="stepper"><button class="mfMinus" data-k="${k}">-</button><b>${state.mafiaRoleCounts[k]||0}</b><button class="mfPlus" data-k="${k}">+</button></div></div>`).join('')}</div><button id="mfDealBtn" style="width:100%;background:var(--gold);color:#111;padding:12px;margin-top:12px" ${currentTotal!==targetCount?'disabled':''}>توزيع الأدوار</button></div>`; document.getElementById('mfBackNames').onclick = ()=>{ state.lobbyReady.mafia=false; render(); }; app.querySelectorAll('.mfPlus').forEach(b=>b.onclick=()=>{ if(totalSelectedRoles()<targetCount){ state.mafiaRoleCounts[b.dataset.k]=(state.mafiaRoleCounts[b.dataset.k]||0)+1; render(); } }); app.querySelectorAll('.mfMinus').forEach(b=>b.onclick=()=>{ if((state.mafiaRoleCounts[b.dataset.k]||0)>0){ state.mafiaRoleCounts[b.dataset.k]--; render(); } }); document.getElementById('mfDealBtn').onclick = ()=>{ dealMafiaGame(); syncRoomPush(); render(); }; return; }
-      const myRoleObj = myPrivateMafiaRole ? MAFIA_ROLES[myPrivateMafiaRole] : null;
-      const myRoleBanner = myRoleObj ? `<div class="box" style="margin-bottom:10px;border-color:var(--cyan)"><b>دورك السري:</b> <span style="color:var(--cyan)">${myRoleObj.name}</span></div>` : '';
-      if (state.mafiaScreen === 'pass') { const name = state.players[state.mafiaTurn], role = MAFIA_ROLES[state.mafiaRoles[state.mafiaTurn]] || MAFIA_ROLES.citizen; app.innerHTML = `<div class="mafia-shell pass-stage">${myRoleBanner}<div class="pass-name">${name}</div>${!state.mafiaShown?`<button id="mfShowRole" style="background:var(--gold);color:#111;padding:12px 22px">اكشف دوري</button>`:`<div class="role-card" style="max-width:340px;margin:12px auto"><h4>${role.name}</h4><p>${role.desc}</p></div><button id="mfNextPass" style="background:var(--gold);color:#111;padding:12px 22px">التالي</button>`}</div>`; document.getElementById('mfShowRole')?.addEventListener('click',()=>{ state.mafiaShown=true; render(); }); document.getElementById('mfNextPass')?.addEventListener('click',()=>{ state.mafiaShown=false; if(state.mafiaTurn+1<state.players.length) state.mafiaTurn++; else state.mafiaScreen='round'; syncRoomPush(); render(); }); return; }
-      const hasDoctor = state.mafiaRoleCounts.doctor > 0, hasDetective = state.mafiaRoleCounts.detective > 0;
-      let body = '', disabled = false, label = 'التالي';
-      if (state.mafiaStep==='nightMafia'){ disabled=state.mafiaTempTarget===null; body=`<div class="pass-stage"><div class="pass-name">دور المافيا</div><button id="pickMafiaBtn">${state.mafiaTempTarget!==null?state.players[state.mafiaTempTarget]:'اختر لاعب'}</button></div>`; }
-      else if (state.mafiaStep==='nightDoc'){ disabled=state.mafiaDocSave===null; body=`<div class="pass-stage"><div class="pass-name">دور الدكتور</div><button id="pickDocBtn">${state.mafiaDocSave!==null?state.players[state.mafiaDocSave]:'اختر لاعب'}</button></div>`; }
-      else if (state.mafiaStep==='nightDet'){ body=`<div class="pass-stage"><div class="pass-name">دور المحقق</div><button id="pickDetBtn">تحقق من لاعب</button><div id="detResult" class="box" style="display:none"></div></div>`; }
-      else if (state.mafiaStep==='nightEvents'){ body=`<div class="pass-stage"><div class="pass-name">أحداث الليلة</div><div class="secret-box">${state.mafiaNightEvent}</div></div>`; }
-      else if (state.mafiaStep==='dayVote'){ disabled=state.mafiaLastEliminated===null; body=`<div class="pass-stage"><div class="pass-name">التصويت</div><button id="pickVoteBtn">${state.mafiaLastEliminated==='none'?'لا أحد':(state.mafiaLastEliminated!==null?state.players[state.mafiaLastEliminated]:'اختر لاعب')}</button></div>`; }
-      else if (state.mafiaStep==='gameOver'){ label='لعبة جديدة'; body=`<div class="pass-stage"><div class="pass-name">${state.mafiaWinner==='mafia'?'فوز المافيا':'فوز المواطنين'}</div></div>`; }
-      app.innerHTML = `<div class="mafia-shell">${myRoleBanner}<div class="row" style="justify-content:space-between"><b>الجولة ${state.mafiaRound}</b><button id="mfResetBtn">إعادة</button></div>${body}<div style="text-align:center;margin-top:12px"><button id="mfNextStep" style="background:var(--gold);color:#111;padding:12px 26px" ${disabled?'disabled':''}>${label}</button></div></div>`;
-      document.getElementById('mfResetBtn').onclick = ()=>{ state.mafiaScreen='pickRoles'; render(); };
-      document.getElementById('pickMafiaBtn')?.addEventListener('click',()=>openMafiaPicker('اختر لاعب لقتله',false,i=>{ state.mafiaTempTarget=i; render(); }));
-      document.getElementById('pickDocBtn')?.addEventListener('click',()=>openMafiaPicker('اختر لاعب لإنقاذه',false,i=>{ state.mafiaDocSave=i; render(); }));
-      document.getElementById('pickDetBtn')?.addEventListener('click',()=>openMafiaPicker('تحقق من هوية لاعب',false,i=>{ const el=document.getElementById('detResult'); if(el){ el.style.display='block'; el.textContent=`${state.players[i]}: ${state.mafiaRoles[i]==='mafia'?'مافيا':'ليس مافيا'}`; } }));
-      document.getElementById('pickVoteBtn')?.addEventListener('click',()=>openMafiaPicker('إقصاء لاعب',true,i=>{ state.mafiaLastEliminated=i; render(); }));
-      document.getElementById('mfNextStep').onclick = ()=>{ if (state.mafiaStep==='nightMafia') state.mafiaStep = hasDoctor?'nightDoc':(hasDetective?'nightDet':'nightEvents'); else if (state.mafiaStep==='nightDoc') state.mafiaStep = hasDetective?'nightDet':'nightEvents'; else if (state.mafiaStep==='nightDet') state.mafiaStep = 'nightEvents'; else if (state.mafiaStep==='nightEvents') { if (state.mafiaTempTarget!==null && state.mafiaTempTarget===state.mafiaDocSave) state.mafiaNightEvent=`أنقذ الدكتور ${state.players[state.mafiaTempTarget]}.`; else if (state.mafiaTempTarget!==null){ state.mafiaAlive[state.mafiaTempTarget]=false; state.mafiaNightEvent=`تم إقصاء ${state.players[state.mafiaTempTarget]}.`; } else state.mafiaNightEvent='ليلة هادئة.'; const w=checkMafiaWin(); if(w){ state.mafiaWinner=w; state.mafiaStep='gameOver'; } else { state.mafiaLastEliminated=null; state.mafiaStep='dayVote'; } } else if (state.mafiaStep==='dayVote') { if (state.mafiaLastEliminated!=='none' && state.mafiaLastEliminated!==null) state.mafiaAlive[state.mafiaLastEliminated]=false; const w=checkMafiaWin(); if(w){ state.mafiaWinner=w; state.mafiaStep='gameOver'; } else { state.mafiaRound++; state.mafiaTempTarget=null; state.mafiaDocSave=null; state.mafiaLastEliminated=null; state.mafiaStep='nightMafia'; } } else state.mafiaScreen='pickRoles'; syncRoomPush(); render(); };
+      const total = Object.values(state.mafiaCounts).reduce((a,b)=>a+(b||0),0);
+      if (state.mafiaScreen === 'pick') {
+        app.innerHTML = `
+          <div class="row" style="justify-content:space-between"><strong style="color:var(--gold)">أدوار المافيا (${total}/${state.players.length})</strong></div>
+          <div class="role-grid">
+            ${Object.entries(MAFIA_ROLES).map(([k,r])=>`
+              <div class="role-card">
+                <b style="color:var(--gold)">${r.name}</b>
+                <div class="muted" style="margin-top:4px">${r.desc}</div>
+                <div class="stepper"><button class="mMinus" data-k="${k}">-</button><b>${state.mafiaCounts[k]||0}</b><button class="mPlus" data-k="${k}">+</button></div>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn-gold" id="mDeal" style="width:100%;margin-top:12px" ${total!==state.players.length?'disabled':''}>توزيع الأدوار</button>
+        `;
+        app.querySelectorAll('.mPlus').forEach(b=>b.onclick=()=>{ if(total<state.players.length){ state.mafiaCounts[b.dataset.k]=(state.mafiaCounts[b.dataset.k]||0)+1; render(); } });
+        app.querySelectorAll('.mMinus').forEach(b=>b.onclick=()=>{ if((state.mafiaCounts[b.dataset.k]||0)>0){ state.mafiaCounts[b.dataset.k]--; render(); } });
+        document.getElementById('mDeal').onclick = () => {
+          const pool = [];
+          Object.entries(state.mafiaCounts).forEach(([k,c])=>{ for(let i=0;i<(c||0);i++) pool.push(k); });
+          pool.sort(()=>Math.random()-.5);
+          state.mafiaRoles = pool; state.mafiaAlive = state.players.map(()=>true);
+          state.mafiaTurn = 0; state.mafiaShown = false; state.mafiaRound = 1;
+          state.mafiaStep = 'nightMafia'; state.mafiaTarget = null; state.mafiaSave = null; state.mafiaVote = null; state.mafiaWinner = null;
+          state.mafiaScreen = 'pass'; save(); render();
+        };
+        return;
+      }
+      if (state.mafiaScreen === 'pass') {
+        const name = state.players[state.mafiaTurn], role = MAFIA_ROLES[state.mafiaRoles[state.mafiaTurn]] || MAFIA_ROLES.citizen;
+        app.innerHTML = `
+          <div class="stage">
+            <div class="muted">مرّر الجوال إلى</div>
+            <div class="big-name">${name}</div>
+            ${!state.mafiaShown ? `<button class="btn-gold" id="mShow">اكشف دوري</button>`
+              : `<div class="secret"><b style="color:var(--gold);font-size:1.4rem">${role.name}</b><div class="muted" style="margin-top:6px">${role.desc}</div></div>
+                 <button class="btn-gold" id="mNext">${state.mafiaTurn+1<state.players.length?'التالي':'بدء الليل'}</button>`}
+          </div>
+        `;
+        document.getElementById('mShow')?.addEventListener('click',()=>{ state.mafiaShown=true; render(); });
+        document.getElementById('mNext')?.addEventListener('click',()=>{ state.mafiaShown=false; if(state.mafiaTurn+1<state.players.length) state.mafiaTurn++; else state.mafiaScreen='round'; save(); render(); });
+        return;
+      }
+      const alive = state.players.map((n,i)=>({n,i})).filter(x=>state.mafiaAlive[x.i]);
+      const stepLabels = { nightMafia:'ليل المافيا', nightDoc:'ليل الدكتور', nightDet:'ليل المحقق', events:'أحداث الليل', vote:'تصويت النهار', end:'نهاية اللعبة' };
+      app.innerHTML = `
+        <div class="row" style="justify-content:space-between"><span class="pill">الجولة ${state.mafiaRound}</span><span class="pill">${stepLabels[state.mafiaStep]}</span><button id="mReset">إعادة</button></div>
+        <div class="stage">
+          ${state.mafiaStep==='end'
+            ? `<div class="big-name">${state.mafiaWinner==='mafia'?'فوز المافيا':'فوز المواطنين'}</div>`
+            : state.mafiaStep==='events'
+              ? `<div class="secret">${state.mafiaEvent}</div>`
+              : `<div class="list">${alive.map(x=>`<button class="item mPick" data-i="${x.i}"><span>${x.n}</span><span>اختيار</span></button>`).join('')}${state.mafiaStep==='vote'?'<button class="item mPick" data-i="none"><span>لا أحد</span><span>تخطي</span></button>':''}</div>`}
+          <button class="btn-gold" id="mAdvance" style="margin-top:12px">التالي</button>
+        </div>
+      `;
+      document.getElementById('mReset').onclick = () => { state.mafiaScreen='pick'; save(); render(); };
+      app.querySelectorAll('.mPick').forEach(b=>b.onclick=()=>{
+        const v = b.dataset.i==='none'?'none':+b.dataset.i;
+        if (state.mafiaStep==='nightMafia') state.mafiaTarget = v;
+        else if (state.mafiaStep==='nightDoc') state.mafiaSave = v;
+        else if (state.mafiaStep==='nightDet') alert(`${state.players[v]}: ${state.mafiaRoles[v]==='mafia'?'مافيا':'ليس مافيا'}`);
+        else if (state.mafiaStep==='vote') state.mafiaVote = v;
+        save();
+      });
+      document.getElementById('mAdvance').onclick = () => {
+        if (state.mafiaStep==='nightMafia') state.mafiaStep = state.mafiaCounts.doctor>0?'nightDoc':(state.mafiaCounts.detective>0?'nightDet':'events');
+        else if (state.mafiaStep==='nightDoc') state.mafiaStep = state.mafiaCounts.detective>0?'nightDet':'events';
+        else if (state.mafiaStep==='nightDet') state.mafiaStep = 'events';
+        else if (state.mafiaStep==='events') {
+          if (state.mafiaTarget!==null && state.mafiaTarget===state.mafiaSave) state.mafiaEvent=`أنقذ الدكتور ${state.players[state.mafiaTarget]}.`;
+          else if (state.mafiaTarget!==null) { state.mafiaAlive[state.mafiaTarget]=false; state.mafiaEvent=`تم إقصاء ${state.players[state.mafiaTarget]}.`; }
+          else state.mafiaEvent='ليلة هادئة.';
+          state.mafiaStep='vote';
+        } else if (state.mafiaStep==='vote') {
+          if (state.mafiaVote!=='none' && state.mafiaVote!==null) state.mafiaAlive[state.mafiaVote]=false;
+          const rem = state.players.map((_,i)=>i).filter(i=>state.mafiaAlive[i]);
+          const m = rem.filter(i=>state.mafiaRoles[i]==='mafia').length;
+          if (m===0) { state.mafiaWinner='citizens'; state.mafiaStep='end'; }
+          else if (m>=rem.length-m) { state.mafiaWinner='mafia'; state.mafiaStep='end'; }
+          else { state.mafiaRound++; state.mafiaTarget=null; state.mafiaSave=null; state.mafiaVote=null; state.mafiaStep='nightMafia'; }
+        } else state.mafiaScreen='pick';
+        save(); render();
+      };
     }
-
-    function renderLikely(app){ if (!state.lobbyReady.likely) return renderNamesLobby(app, 'likely', 'من تتوقع؟'); const qs = ['من تتوقع ينسى جواله؟','من تتوقع يقلب الطاولة؟','من تتوقع يسحب آخر دقيقة؟']; const votes = state.likelyVotes[state.likelyIdx] || {}; app.innerHTML = `<div class="row"><button id="lkNames">الأسماء</button><button id="lkN">السؤال التالي</button></div><div class="box"><b>${qs[state.likelyIdx%qs.length]}</b><div class="cards">${state.players.map(n=>`<button class="pcard" data-n="${n}"><b>${n}</b><div class="pill">${votes[n]||0}</div></button>`).join('')}</div></div>`; document.getElementById('lkNames').onclick = ()=>{ state.lobbyReady.likely=false; render(); }; document.getElementById('lkN').onclick = ()=>{ state.likelyIdx++; syncRoomPush(); render(); }; app.querySelectorAll('.pcard[data-n]').forEach(b=>b.onclick=()=>{ const n=b.dataset.n; state.likelyVotes[state.likelyIdx]=votes; votes[n]=(votes[n]||0)+1; syncRoomPush(); render(); }); }
-    function renderLetters(app){ if (LETTERS_MAINTENANCE) return renderMaintenance(app, 'حروف'); }
 
     function renderFeud(app){
       const q = FEUD_QS[state.feudIdx % FEUD_QS.length];
-      const buzz = state.feudBuzzer;
       app.innerHTML = `
-        <div class="row">
-          <button id="fN">السؤال التالي</button>
-          <button id="fClr">تصفير الجرس</button>
-          <button id="fResetScores">تصفير النقاط</button>
-          <span class="pill">${state.teamA}: ${state.feudScoreA} | ${state.teamB}: ${state.feudScoreB}</span>
-        </div>
-        <div class="feud-teams">
-          <input id="feudTeamA" value="${state.teamA}" placeholder="اسم الفريق الأول" />
-          <input id="feudTeamB" value="${state.teamB}" placeholder="اسم الفريق الثاني" />
-        </div>
-        <div class="score-controls">
-          <div class="score-card">
-            <div><b>${state.teamA}</b><div class="pill">${state.feudScoreA}</div></div>
-            <div class="row">
-              <button data-team="A" data-d="10">+10</button>
-              <button data-team="A" data-d="-10">-10</button>
-            </div>
-          </div>
-          <div class="score-card">
-            <div><b>${state.teamB}</b><div class="pill">${state.feudScoreB}</div></div>
-            <div class="row">
-              <button data-team="B" data-d="10">+10</button>
-              <button data-team="B" data-d="-10">-10</button>
-            </div>
-          </div>
+        <div class="row"><button id="fNext">السؤال التالي</button><button id="fBuzzClr">تصفير الجرس</button><button id="fClr">تصفير النقاط</button></div>
+        <div class="two"><input id="tA" value="${state.teamA}" /><input id="tB" value="${state.teamB}" /></div>
+        <div class="two">
+          <div class="item"><span>${state.teamA}: <b>${state.feudScoreA}</b></span><div class="row"><button data-t="A" data-d="10">+10</button><button data-t="A" data-d="-10">-10</button></div></div>
+          <div class="item"><span>${state.teamB}: <b>${state.feudScoreB}</b></span><div class="row"><button data-t="B" data-d="10">+10</button><button data-t="B" data-d="-10">-10</button></div></div>
         </div>
         <div class="box"><b>${q.q}</b></div>
-        <div class="feud-list">${q.items.map(([a,p],i)=>`<button class="feud-item" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?a:'••••••'}</span><span>${state.feudRev.includes(i)?p+' نقطة':'كشف'}</span></button>`).join('')}</div>
-        <div class="buzz-grid">
-          <button class="buzz-btn" id="bA">🔔 ${state.teamA}</button>
-          <button class="buzz-btn" id="bB">🔔 ${state.teamB}</button>
-        </div>
-        <div class="box">${buzz?`الأول: <b>${buzz.team}</b>`:'بانتظار الجرس...'}</div>`;
-
-      const applyTeams = ()=>{
-        state.teamA = (document.getElementById('feudTeamA').value || '').trim() || 'فريق أ';
-        state.teamB = (document.getElementById('feudTeamB').value || '').trim() || 'فريق ب';
-        syncRoomPush();
-        render();
-      };
-      document.getElementById('feudTeamA').onchange = applyTeams;
-      document.getElementById('feudTeamB').onchange = applyTeams;
-
-      app.querySelectorAll('[data-team]').forEach(b=>{
-        b.onclick = ()=>{
-          const d = +b.dataset.d;
-          if (b.dataset.team === 'A') state.feudScoreA += d;
-          else state.feudScoreB += d;
-          syncRoomPush();
-          render();
-        };
-      });
-
-      document.getElementById('fN').onclick=()=>{ state.feudIdx++; state.feudRev=[]; publishBuzz(null); render(); };
-      document.getElementById('fClr').onclick=()=>{ publishBuzz(null); render(); };
-      document.getElementById('fResetScores').onclick=()=>{ state.feudScoreA=0; state.feudScoreB=0; state.feudRev=[]; publishBuzz(null); render(); };
-      app.querySelectorAll('.feud-item').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(!state.feudRev.includes(i)) state.feudRev.push(i); syncRoomPush(); render(); });
-      document.getElementById('bA').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamA,ts:Date.now()}); render(); };
-      document.getElementById('bB').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamB,ts:Date.now()}); render(); };
+        <div class="list">${q.items.map(([ans,pts],i)=>`<button class="item f-ans" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?ans:'••••••'}</span><span>${state.feudRev.includes(i)?pts+' نقطة':'كشف'}</span></button>`).join('')}</div>
+        <div class="two"><button id="bA" style="padding:14px">🔔 ${state.teamA}</button><button id="bB" style="padding:14px">🔔 ${state.teamB}</button></div>
+        <div class="box">${state.buzz?`الأسرع: <b style="color:var(--gold)">${state.buzz}</b>`:'بانتظار الجرس...'}</div>
+      `;
+      const syncT = () => { state.teamA=(document.getElementById('tA').value||'').trim()||'فريق أ'; state.teamB=(document.getElementById('tB').value||'').trim()||'فريق ب'; save(); render(); };
+      document.getElementById('tA').onchange=syncT; document.getElementById('tB').onchange=syncT;
+      app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(b.dataset.t==='A') state.feudScoreA+=d; else state.feudScoreB+=d; save(); render(); });
+      app.querySelectorAll('.f-ans').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(!state.feudRev.includes(i)) state.feudRev.push(i); save(); render(); });
+      document.getElementById('bA').onclick=()=>{ if(!state.buzz) state.buzz=state.teamA; save(); render(); };
+      document.getElementById('bB').onclick=()=>{ if(!state.buzz) state.buzz=state.teamB; save(); render(); };
+      document.getElementById('fBuzzClr').onclick=()=>{ state.buzz=null; save(); render(); };
+      document.getElementById('fClr').onclick=()=>{ state.feudScoreA=0; state.feudScoreB=0; state.feudRev=[]; state.buzz=null; save(); render(); };
+      document.getElementById('fNext').onclick=()=>{ state.feudIdx++; state.feudRev=[]; state.buzz=null; save(); render(); };
     }
 
-    function renderFast5(app){ app.innerHTML = `<div class="row"><button id="tGo">ابدأ 5ث</button><button id="tNx">سؤال جديد</button></div><div class="box"><div style="text-align:center;font-weight:900">${FAST5_QS[state.fastIdx%FAST5_QS.length]}</div><div class="big-timer" id="t5">${left.fast}</div></div>`; applyTimerStyle(document.getElementById('t5'), left.fast); document.getElementById('tNx').onclick=()=>{ left.fast=5; state.fastIdx++; save(); render(); }; document.getElementById('tGo').onclick=()=>{ clearInterval(timers.fast); left.fast=5; timers.fast=setInterval(()=>{ left.fast--; const el=document.getElementById('t5'); if(el){ el.textContent=left.fast; applyTimerStyle(el,left.fast); } if(left.fast<=0) clearInterval(timers.fast); },1000); }; }
-    function renderHeadsUp(app){ const words = HEADS_DECKS[state.headsDeck] || Object.values(HEADS_DECKS)[0]; app.innerHTML = `<div class="head-card"><div class="head-word">${words[state.headsIdx%words.length]}</div><div class="row" style="justify-content:center;margin-top:12px"><button id="hOk">صح (+1)</button><button id="hSk">تخطي</button></div><div class="muted" style="margin-top:8px">النقاط: ${state.headsScore}</div></div>`; document.getElementById('hOk').onclick=()=>{ state.headsScore++; state.headsIdx++; save(); render(); }; document.getElementById('hSk').onclick=()=>{ state.headsIdx++; save(); render(); }; }
+    function renderBoard(app){
+      const bm = document.getElementById('boardModal');
+      app.innerHTML = `
+        <div class="two">
+          <div class="item ${state.boardTurn==='A'?'active':''}"><b>${state.teamA}</b><span class="pill">${state.boardScoreA}</span></div>
+          <div class="item ${state.boardTurn==='B'?'active':''}"><b>${state.teamB}</b><span class="pill">${state.boardScoreB}</span></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn-gold" id="bdShuffle">خلط الفئات</button><button id="bdReset">تصفير</button></div>
+        <div class="board-grid">
+          ${state.boardCats.map((ci,pos)=>{
+            const cat = BOARD_CATS[ci % BOARD_CATS.length];
+            return `<div class="cat-col"><div class="cat-head"><b style="color:var(--cyan)">${cat.name}</b></div>${[200,400,600].map(p=>{ const k=`${pos}_${p}`, u=Boolean(state.boardUsed[k]); return `<button class="tile-btn ${u?'used':''}" data-pos="${pos}" data-pts="${p}" ${u?'disabled':''}>${p}</button>`; }).join('')}</div>`;
+          }).join('')}
+        </div>
+      `;
+      document.getElementById('bdShuffle').onclick=()=>{ state.boardCats=BOARD_CATS.map((_,i)=>i).sort(()=>Math.random()-.5); state.boardUsed={}; save(); render(); };
+      document.getElementById('bdReset').onclick=()=>{ state.boardUsed={}; state.boardScoreA=0; state.boardScoreB=0; state.boardTurn='A'; save(); render(); };
+      app.querySelectorAll('.tile-btn').forEach(b=>b.onclick=()=>{
+        const pos=+b.dataset.pos, pts=+b.dataset.pts, cat=BOARD_CATS[state.boardCats[pos]%BOARD_CATS.length], item=cat.qs[pts];
+        activeTile={ key:`${pos}_${pts}`, pts };
+        document.getElementById('bmTitle').textContent=`${pts} نقطة`;
+        document.getElementById('bmCat').textContent=`الفئة: ${cat.name}`;
+        document.getElementById('bmQ').textContent=item.q;
+        const a=document.getElementById('bmA'); a.style.display='none'; a.textContent=`الجواب: ${item.a}`;
+        bm.classList.add('open');
+      });
+      document.getElementById('bmClose').onclick=()=>bm.classList.remove('open');
+      document.getElementById('bmShow').onclick=()=>{ document.getElementById('bmA').style.display='block'; };
+      document.getElementById('bmAward').onclick=()=>{ if(!activeTile) return; if(state.boardTurn==='A') state.boardScoreA+=activeTile.pts; else state.boardScoreB+=activeTile.pts; state.boardUsed[activeTile.key]=true; state.boardTurn=state.boardTurn==='A'?'B':'A'; activeTile=null; bm.classList.remove('open'); save(); render(); };
+      document.getElementById('bmSteal').onclick=()=>{ if(!activeTile) return; if(state.boardTurn==='A') state.boardScoreB+=activeTile.pts; else state.boardScoreA+=activeTile.pts; state.boardUsed[activeTile.key]=true; state.boardTurn=state.boardTurn==='A'?'B':'A'; activeTile=null; bm.classList.remove('open'); save(); render(); };
+    }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      applyQueryRoom();
-      initFirebase();
-      updateGateAndShell();
-    });
+    function renderHeadsUp(app){
+      const word = HEADS_WORDS[state.headsIdx % HEADS_WORDS.length];
+      app.innerHTML = `
+        <div class="stage">
+          <div class="muted">النقاط: ${state.headsScore}</div>
+          <div class="big-name" style="color:var(--cyan)">${word}</div>
+          <div class="row" style="justify-content:center;margin-top:12px">
+            <button class="btn-gold" id="hOk">صح (+1)</button>
+            <button id="hSkip">تخطي</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('hOk').onclick=()=>{ state.headsScore++; state.headsIdx++; save(); render(); };
+      document.getElementById('hSkip').onclick=()=>{ state.headsIdx++; save(); render(); };
+    }
+
+    syncAccountUI();
+    render();
   </script>
 </body>
 </html>
