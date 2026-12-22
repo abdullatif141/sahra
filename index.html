@@ -190,6 +190,8 @@
     .tile-btn.used { background:#181c2b; color:#646c88; border-color:var(--line); text-decoration:line-through; }
 
     .feud-teams { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+    .score-controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .score-card { background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .feud-list { display:grid; gap:8px; margin-top:10px; }
     .feud-item { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); font-weight:800; }
     .buzz-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
@@ -336,10 +338,10 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" defer></script>
 
   <script>
     const FIREBASE_CONFIG = {
@@ -442,7 +444,7 @@
         intruderVoteTurn:0, intruderVoteShown:false, intruderScores:{}, intruderVotes:{}, intruderVoteAwarded:false,
         intruderGuessChoices:[], intruderGuessPicked:null, intruderGuessAwarded:false, intruderExitedOnce:false,
         mafiaScreen:'pickRoles', mafiaRoleCounts:{ citizen:2, mafia:1, doctor:1, detective:0 },
-        mafiaRoles:[], mafiaTurn:0, mafiaShown:false, mafiaRound:1, mafiaStep:'nightMafia',
+        mafiaRoles:[], mafiaAlive:[], mafiaTurn:0, mafiaShown:false, mafiaRound:1, mafiaStep:'nightMafia',
         mafiaTempTarget:null, mafiaDocSave:null, mafiaNightEvent:'', mafiaLastEliminated:null, mafiaWinner:null,
         likelyIdx:0, likelyVotes:{},
         feudIdx:0, feudRev:[], feudStrikes:0, feudScoreA:0, feudScoreB:0, feudBuzzer:null,
@@ -825,7 +827,7 @@
     }
 
     function renderMaintenance(app, name){
-      app.innerHTML = `<div class="maint-box"><div style="font-size:2.4rem">🔒🛠️</div><h2 style="margin:8px 0;color:#ff9fb0">${name} تحت الصيانة</h2><button id="mBackBtn" style="background:var(--gold);color:#111">العودة للرئيسية</button></div>`;
+      app.innerHTML = `<div class="maint-box"><div style="font-size:2.4rem">🔒🛠️</div><h2 style="margin:8px 0;color:#ff9fb0">${name} تحت الصيانة</h2><p class="muted">نحدّث الشبكة والأسئلة حالياً، وبترجع قريب.</p><button id="mBackBtn" style="background:var(--gold);color:#111">العودة للرئيسية</button></div>`;
       document.getElementById('mBackBtn').onclick = ()=>{ state.tab='home'; updateGateAndShell(); };
     }
 
@@ -995,11 +997,28 @@
         <div class="row">
           <button id="fN">السؤال التالي</button>
           <button id="fClr">تصفير الجرس</button>
+          <button id="fResetScores">تصفير النقاط</button>
           <span class="pill">${state.teamA}: ${state.feudScoreA} | ${state.teamB}: ${state.feudScoreB}</span>
         </div>
         <div class="feud-teams">
           <input id="feudTeamA" value="${state.teamA}" placeholder="اسم الفريق الأول" />
           <input id="feudTeamB" value="${state.teamB}" placeholder="اسم الفريق الثاني" />
+        </div>
+        <div class="score-controls">
+          <div class="score-card">
+            <div><b>${state.teamA}</b><div class="pill">${state.feudScoreA}</div></div>
+            <div class="row">
+              <button data-team="A" data-d="10">+10</button>
+              <button data-team="A" data-d="-10">-10</button>
+            </div>
+          </div>
+          <div class="score-card">
+            <div><b>${state.teamB}</b><div class="pill">${state.feudScoreB}</div></div>
+            <div class="row">
+              <button data-team="B" data-d="10">+10</button>
+              <button data-team="B" data-d="-10">-10</button>
+            </div>
+          </div>
         </div>
         <div class="box"><b>${q.q}</b></div>
         <div class="feud-list">${q.items.map(([a,p],i)=>`<button class="feud-item" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?a:'••••••'}</span><span>${state.feudRev.includes(i)?p+' نقطة':'كشف'}</span></button>`).join('')}</div>
@@ -1007,7 +1026,7 @@
           <button class="buzz-btn" id="bA">🔔 ${state.teamA}</button>
           <button class="buzz-btn" id="bB">🔔 ${state.teamB}</button>
         </div>
-        <div class="box">${buzz?`الأول: ${buzz.team}`:'بانتظار الجرس...'}</div>`;
+        <div class="box">${buzz?`الأول: <b>${buzz.team}</b>`:'بانتظار الجرس...'}</div>`;
 
       const applyTeams = ()=>{
         state.teamA = (document.getElementById('feudTeamA').value || '').trim() || 'فريق أ';
@@ -1018,8 +1037,19 @@
       document.getElementById('feudTeamA').onchange = applyTeams;
       document.getElementById('feudTeamB').onchange = applyTeams;
 
+      app.querySelectorAll('[data-team]').forEach(b=>{
+        b.onclick = ()=>{
+          const d = +b.dataset.d;
+          if (b.dataset.team === 'A') state.feudScoreA += d;
+          else state.feudScoreB += d;
+          syncRoomPush();
+          render();
+        };
+      });
+
       document.getElementById('fN').onclick=()=>{ state.feudIdx++; state.feudRev=[]; publishBuzz(null); render(); };
       document.getElementById('fClr').onclick=()=>{ publishBuzz(null); render(); };
+      document.getElementById('fResetScores').onclick=()=>{ state.feudScoreA=0; state.feudScoreB=0; state.feudRev=[]; publishBuzz(null); render(); };
       app.querySelectorAll('.feud-item').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(!state.feudRev.includes(i)) state.feudRev.push(i); syncRoomPush(); render(); });
       document.getElementById('bA').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamA,ts:Date.now()}); render(); };
       document.getElementById('bB').onclick=()=>{ if(!state.feudBuzzer) publishBuzz({team:state.teamB,ts:Date.now()}); render(); };
@@ -1028,9 +1058,11 @@
     function renderFast5(app){ app.innerHTML = `<div class="row"><button id="tGo">ابدأ 5ث</button><button id="tNx">سؤال جديد</button></div><div class="box"><div style="text-align:center;font-weight:900">${FAST5_QS[state.fastIdx%FAST5_QS.length]}</div><div class="big-timer" id="t5">${left.fast}</div></div>`; applyTimerStyle(document.getElementById('t5'), left.fast); document.getElementById('tNx').onclick=()=>{ left.fast=5; state.fastIdx++; save(); render(); }; document.getElementById('tGo').onclick=()=>{ clearInterval(timers.fast); left.fast=5; timers.fast=setInterval(()=>{ left.fast--; const el=document.getElementById('t5'); if(el){ el.textContent=left.fast; applyTimerStyle(el,left.fast); } if(left.fast<=0) clearInterval(timers.fast); },1000); }; }
     function renderHeadsUp(app){ const words = HEADS_DECKS[state.headsDeck] || Object.values(HEADS_DECKS)[0]; app.innerHTML = `<div class="head-card"><div class="head-word">${words[state.headsIdx%words.length]}</div><div class="row" style="justify-content:center;margin-top:12px"><button id="hOk">صح (+1)</button><button id="hSk">تخطي</button></div><div class="muted" style="margin-top:8px">النقاط: ${state.headsScore}</div></div>`; document.getElementById('hOk').onclick=()=>{ state.headsScore++; state.headsIdx++; save(); render(); }; document.getElementById('hSk').onclick=()=>{ state.headsIdx++; save(); render(); }; }
 
-    applyQueryRoom();
-    initFirebase();
-    updateGateAndShell();
+    window.addEventListener('DOMContentLoaded', () => {
+      applyQueryRoom();
+      initFirebase();
+      updateGateAndShell();
+    });
   </script>
 </body>
 </html>
