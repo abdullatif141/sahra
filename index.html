@@ -122,10 +122,10 @@
     const list = pool.length ? pool : fallbackPool;
     if (!list.length) return { q:`سؤال في قسم ${cat} (${pts} نقطة)`, h:'لا يوجد تلميح', a:'أضف أسئلة لهذا القسم' };
     const key = `${cat}_${pts}`;
-    let idx = usedQIdx[key] ?? 0;
-    if (forceNew) idx = (idx + 1) % list.length;
+    const base = usedQIdx[key] ?? 0;
+    const idx = forceNew ? (base + 1) % list.length : base % list.length;
     usedQIdx[key] = idx;
-    return list[idx % list.length];
+    return list[idx];
   }
 
   const defaultState = () => ({
@@ -146,19 +146,49 @@
     helps:{ A:{hint:true,swap:true}, B:{hint:true,swap:true} }
   });
 
+  function normalizeState(rawObj) {
+    const base = defaultState();
+    const s = { ...base, ...(rawObj && typeof rawObj === 'object' ? rawObj : {}) };
+    s.account = { ...base.account, ...(s.account && typeof s.account === 'object' ? s.account : {}) };
+    s.profiles = Array.isArray(s.profiles) ? s.profiles.filter(p => p && typeof p.name === 'string') : [];
+    s.players = Array.isArray(s.players) && s.players.length ? s.players.map(String) : base.players;
+    s.mafiaCounts = { ...base.mafiaCounts, ...(s.mafiaCounts && typeof s.mafiaCounts === 'object' ? s.mafiaCounts : {}) };
+    s.mafiaRoles = Array.isArray(s.mafiaRoles) ? s.mafiaRoles : [];
+    s.mafiaAlive = Array.isArray(s.mafiaAlive) ? s.mafiaAlive : [];
+    s.feudRev = Array.isArray(s.feudRev) ? s.feudRev : [];
+    s.selectedCats = Array.isArray(s.selectedCats)
+      ? s.selectedCats.filter(c => ALL_CATS.some(x => x.name === c)).slice(0, 6)
+      : base.selectedCats;
+    if (s.view === 'qa' && s.qaStage === 'board' && s.selectedCats.length !== 6) {
+      s.selectedCats = base.selectedCats;
+    }
+    s.boardUsed = s.boardUsed && typeof s.boardUsed === 'object' ? s.boardUsed : {};
+    s.helps = {
+      A: { hint: s.helps?.A?.hint !== false, swap: s.helps?.A?.swap !== false },
+      B: { hint: s.helps?.B?.hint !== false, swap: s.helps?.B?.swap !== false }
+    };
+    s.boardTurn = s.boardTurn === 'B' ? 'B' : 'A';
+    return s;
+  }
+
   let state = defaultState();
   let activeTile = null;
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      state = { ...defaultState(), ...parsed };
-    }
-  } catch(e) {}
+    if (raw) state = normalizeState(JSON.parse(raw));
+  } catch (e) {
+    state = defaultState();
+  }
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    }[m]));
   }
 
   function upsertProfile(name, email) {
@@ -175,13 +205,13 @@
     if (state.account?.loggedIn) {
       pill.textContent = `${state.account.name} (${state.account.mode === 'guest' ? 'ضيف' : 'مسجل'})`;
       pill.style.color = 'var(--ok)';
-      if (!nameInput.value) nameInput.value = state.account.name;
-      if (!emailInput.value) emailInput.value = state.account.email || '';
-    } else {
+      if (nameInput && !nameInput.value) nameInput.value = state.account.name;
+      if (emailInput && !emailInput.value) emailInput.value = state.account.email || '';
+    } else if (pill) {
       pill.textContent = 'غير مسجل';
       pill.style.color = '';
     }
-    homeBtn.style.display = state.view === 'home' ? 'none' : 'inline-block';
+    if (homeBtn) homeBtn.style.display = state.view === 'home' ? 'none' : 'inline-block';
     document.body.classList.toggle('in-game', state.view !== 'home' && state.view !== 'players');
     document.body.classList.toggle('full-board', state.view === 'qa');
   }
@@ -192,21 +222,26 @@
     render();
     window.scrollTo({ top:0, behavior:'smooth' });
   }
+  window.setView = setView;
 
   function gameHeader(title, subtitle='') {
     return `<div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <div><h2 style="margin:0;color:var(--gold)">${title}</h2><div class="muted">${subtitle}</div></div>
-      <button onclick="setView('home')">الرئيسية</button>
+      <div><h2 style="margin:0;color:var(--gold)">${escapeHtml(title)}</h2><div class="muted">${escapeHtml(subtitle)}</div></div>
+      <button type="button" data-go-home="1">الرئيسية</button>
     </div>`;
+  }
+
+  function bindGameHeaders(app) {
+    app.querySelectorAll('[data-go-home]').forEach(b => { b.onclick = () => setView('home'); });
   }
 
   function playerSetup(title, desc, min=3) {
     return `${gameHeader(title, desc)}
       <div class="box">
-        <label>أسماء اللاعبين (افصل بين الأسماء بفاصلة)</label>
-        <input id="playerNames" value="${state.players.join('، ')}" placeholder="مثال: أحمد، خالد، ناصر" />
+        <label for="playerNames">أسماء اللاعبين (افصل بين الأسماء بفاصلة)</label>
+        <input id="playerNames" value="${escapeHtml(state.players.join('، '))}" placeholder="مثال: أحمد، خالد، ناصر" />
         <div class="row" style="margin-top:10px">
-          <button class="btn-gold" id="startGame">ابدأ اللعب</button>
+          <button type="button" class="btn-gold" id="startGame">ابدأ اللعب</button>
         </div>
         <div class="muted" id="setupMsg" style="margin-top:8px">الحد الأدنى ${min} لاعبين.</div>
       </div>`;
@@ -230,7 +265,7 @@
       <div class="muted">ست ألعاب — جوال واحد — استمتعوا بالجلسة</div>
       <div class="grid-games">
         ${GAMES.map(g=>`
-          <button class="game-card" data-game="${g.id}" style="background:${g.bg}">
+          <button type="button" class="game-card" data-game="${g.id}" style="background:${g.bg}">
             <span style="font-size:2rem">${g.icon}</span>
             <strong style="font-size:1.1rem">${g.name}</strong>
             <span style="font-size:.8rem;font-weight:700">${g.desc}</span>
@@ -247,12 +282,12 @@
       <div class="players-list">
         ${state.profiles.length ? state.profiles.map((p,i)=>`
           <div class="item">
-            <span>${p.name}${p.email ? ' — <span class="muted">'+p.email+'</span>' : ''}</span>
-            <button data-del="${i}">حذف</button>
+            <span>${escapeHtml(p.name)}${p.email ? ' — <span class="muted">'+escapeHtml(p.email)+'</span>' : ''}</span>
+            <button type="button" data-del="${i}">حذف</button>
           </div>`).join('') : '<div class="box muted">لا توجد أسماء محفوظة بعد.</div>'}
       </div>
       <div class="row" style="margin-top:12px">
-        <button id="backHome" class="btn-gold">رجوع للرئيسية</button>
+        <button type="button" id="backHome" class="btn-gold">رجوع للرئيسية</button>
       </div>`;
     app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
       state.profiles.splice(Number(b.dataset.del),1); save(); render();
@@ -263,6 +298,7 @@
   function renderSpy(app) {
     if (!state.spyStarted) {
       app.innerHTML = playerSetup('برا السالفة', 'واحد ما يعرف الموضوع، والبقية يعرفونه.', 3);
+      bindGameHeaders(app);
       document.getElementById('startGame').onclick = () => {
         const names = readPlayers(3); if (!names) return;
         state.spyIdx = Math.floor(Math.random() * SPY_TOPICS.length);
@@ -279,16 +315,16 @@
     app.innerHTML = `
       ${gameHeader('برا السالفة', 'مرر الجوال لكل لاعب بدون ما يشوف غير دوره.')}
       <div class="row">
-        <button id="spSetup">تعديل الأسماء</button>
-        <button id="spNew">جولة جديدة</button>
-        <button id="spRev">${state.spyReveal?'إخفاء':'كشف من برا'}</button>
+        <button type="button" id="spSetup">تعديل الأسماء</button>
+        <button type="button" id="spNew">جولة جديدة</button>
+        <button type="button" id="spRev">${state.spyReveal?'إخفاء':'كشف من برا'}</button>
         <span class="pill">${turn+1}/${names.length}</span>
       </div>
       <div class="stage">
         <div class="muted">مرّر الجوال إلى</div>
-        <div class="big-name">${names[turn]}</div>
+        <div class="big-name">${escapeHtml(names[turn])}</div>
         ${!state.spyShown ? `
-          <button class="btn-gold" id="spShow">اكشف دوري</button>
+          <button type="button" class="btn-gold" id="spShow">اكشف دوري</button>
         ` : `
           <div class="secret">
             <div class="muted">الفئة: <b>${topic}</b></div>
@@ -297,12 +333,13 @@
             </div>
           </div>
           <div class="row" style="justify-content:center">
-            <button id="spHide">إخفاء</button>
-            <button class="btn-gold" id="spNext">${turn===names.length-1?'جولة نقاش / إعادة':'التالي'}</button>
+            <button type="button" id="spHide">إخفاء</button>
+            <button type="button" class="btn-gold" id="spNext">${turn===names.length-1?'جولة نقاش / إعادة':'التالي'}</button>
           </div>
         `}
-        ${state.spyReveal ? `<div class="box" style="color:var(--rose)">برا السالفة: <b>${names[out]}</b> — الكلمة: <b>${word}</b></div>` : ''}
+        ${state.spyReveal ? `<div class="box" style="color:var(--rose)">برا السالفة: <b>${escapeHtml(names[out])}</b> — الكلمة: <b>${word}</b></div>` : ''}
       </div>`;
+    bindGameHeaders(app);
     document.getElementById('spSetup').onclick = () => { state.spyStarted=false; save(); render(); };
     document.getElementById('spNew').onclick = () => {
       state.spyIdx=Math.floor(Math.random()*SPY_TOPICS.length);
@@ -318,6 +355,7 @@
   function renderIntruder(app) {
     if (!state.inStarted) {
       app.innerHTML = playerSetup('الدخيل', 'كل لاعب يشوف تلميحه، والدخيل يحصل على تلميح مختلف.', 3);
+      bindGameHeaders(app);
       document.getElementById('startGame').onclick = () => {
         const names = readPlayers(3); if (!names) return;
         state.inIdx = Math.floor(Math.random() * INTRUDER_TOPICS.length);
@@ -334,16 +372,16 @@
     app.innerHTML = `
       ${gameHeader('الدخيل', 'مرر الجوال ولا تكشف تلميحك لأحد.')}
       <div class="row">
-        <button id="inSetup">تعديل الأسماء</button>
-        <button id="inNew">جولة جديدة</button>
-        <button id="inRev">${state.inReveal?'إخفاء':'كشف الدخيل'}</button>
+        <button type="button" id="inSetup">تعديل الأسماء</button>
+        <button type="button" id="inNew">جولة جديدة</button>
+        <button type="button" id="inRev">${state.inReveal?'إخفاء':'كشف الدخيل'}</button>
         <span class="pill">${turn+1}/${names.length}</span>
       </div>
       <div class="stage">
         <div class="muted">مرّر الجوال إلى</div>
-        <div class="big-name">${names[turn]}</div>
+        <div class="big-name">${escapeHtml(names[turn])}</div>
         ${!state.inShown ? `
-          <button class="btn-gold" id="inShow">اكشف دوري</button>
+          <button type="button" class="btn-gold" id="inShow">اكشف دوري</button>
         ` : `
           <div class="secret">
             ${turn===out
@@ -352,12 +390,13 @@
             }
           </div>
           <div class="row" style="justify-content:center">
-            <button id="inHide">إخفاء</button>
-            <button class="btn-gold" id="inNext">التالي</button>
+            <button type="button" id="inHide">إخفاء</button>
+            <button type="button" class="btn-gold" id="inNext">التالي</button>
           </div>
         `}
-        ${state.inReveal ? `<div class="box" style="color:var(--rose)">الدخيل: <b>${names[out]}</b> — الكلمة: <b>${word}</b></div>` : ''}
+        ${state.inReveal ? `<div class="box" style="color:var(--rose)">الدخيل: <b>${escapeHtml(names[out])}</b> — الكلمة: <b>${word}</b></div>` : ''}
       </div>`;
+    bindGameHeaders(app);
     document.getElementById('inSetup').onclick = () => { state.inStarted=false; save(); render(); };
     document.getElementById('inNew').onclick = () => {
       state.inIdx=Math.floor(Math.random()*INTRUDER_TOPICS.length);
@@ -381,15 +420,16 @@
               <b style="color:var(--gold)">${r.name}</b>
               <div class="muted">${r.desc}</div>
               <div class="stepper">
-                <button class="mMinus" data-k="${k}">-</button>
+                <button type="button" class="mMinus" data-k="${k}">-</button>
                 <b>${state.mafiaCounts[k]||0}</b>
-                <button class="mPlus" data-k="${k}">+</button>
+                <button type="button" class="mPlus" data-k="${k}">+</button>
               </div>
             </div>`).join('')}
         </div>
-        <button class="btn-gold" id="mDeal" style="width:100%;margin-top:12px" ${total!==state.players.length?'disabled':''}>
+        <button type="button" class="btn-gold" id="mDeal" style="width:100%;margin-top:12px" ${total!==state.players.length?'disabled':''}>
           توزيع الأدوار (${total}/${state.players.length})
         </button>`;
+      bindGameHeaders(app);
       app.querySelectorAll('.mPlus').forEach(b=>b.onclick=()=>{
         if (total < state.players.length) { state.mafiaCounts[b.dataset.k] = (state.mafiaCounts[b.dataset.k]||0)+1; save(); render(); }
       });
@@ -413,11 +453,12 @@
         ${gameHeader('مافيا', 'مرّر الجوال سراً.')}
         <div class="stage">
           <div class="muted">مرّر الجوال إلى</div>
-          <div class="big-name">${name}</div>
-          ${!state.mafiaShown ? `<button class="btn-gold" id="mShow">اكشف دوري</button>` : `
+          <div class="big-name">${escapeHtml(name)}</div>
+          ${!state.mafiaShown ? `<button type="button" class="btn-gold" id="mShow">اكشف دوري</button>` : `
             <div class="secret"><b style="color:var(--gold);font-size:1.4rem">${role.name}</b><div class="muted">${role.desc}</div></div>
-            <button class="btn-gold" id="mNext">${state.mafiaTurn+1<state.players.length?'التالي':'بدء الليل'}</button>`}
+            <button type="button" class="btn-gold" id="mNext">${state.mafiaTurn+1<state.players.length?'التالي':'بدء الليل'}</button>`}
         </div>`;
+      bindGameHeaders(app);
       document.getElementById('mShow')?.addEventListener('click',()=>{ state.mafiaShown=true; render(); });
       document.getElementById('mNext')?.addEventListener('click',()=>{
         state.mafiaShown=false;
@@ -434,20 +475,21 @@
       <div class="row" style="justify-content:space-between">
         <span class="pill">الجولة ${state.mafiaRound}</span>
         <span class="pill">${stepLabels[state.mafiaStep]||state.mafiaStep}</span>
-        <button id="mReset">إعادة</button>
+        <button type="button" id="mReset">إعادة</button>
       </div>
       <div class="stage">
         ${state.mafiaStep==='end'
           ? `<div class="big-name">${state.mafiaWinner==='mafia'?'فوز المافيا':'فوز المواطنين'}</div>`
           : state.mafiaStep==='events'
-            ? `<div class="secret">${state.mafiaEvent}</div>`
+            ? `<div class="secret">${escapeHtml(state.mafiaEvent)}</div>`
             : `<div class="list">
-                ${alive.map(x=>`<button class="item mPick" data-i="${x.i}"><span>${x.n}</span><span>اختيار</span></button>`).join('')}
-                ${state.mafiaStep==='vote'?'<button class="item mPick" data-i="none"><span>لا أحد</span><span>تخطي</span></button>':''}
+                ${alive.map(x=>`<button type="button" class="item mPick" data-i="${x.i}"><span>${escapeHtml(x.n)}</span><span>اختيار</span></button>`).join('')}
+                ${state.mafiaStep==='vote'?'<button type="button" class="item mPick" data-i="none"><span>لا أحد</span><span>تخطي</span></button>':''}
               </div>`
         }
-        <button class="btn-gold" id="mAdvance" style="margin-top:12px">التالي</button>
+        <button type="button" class="btn-gold" id="mAdvance" style="margin-top:12px">التالي</button>
       </div>`;
+    bindGameHeaders(app);
     document.getElementById('mReset').onclick=()=>{ state.mafiaScreen='pick'; save(); render(); };
     app.querySelectorAll('.mPick').forEach(b=>b.onclick=()=>{
       const v=b.dataset.i==='none'?'none':+b.dataset.i;
@@ -484,16 +526,17 @@
     const q = FEUD_QS[state.feudIdx % FEUD_QS.length];
     app.innerHTML = `
       ${gameHeader('فاميلي فيود', 'اكشف الإجابات واستخدم الجرس.')}
-      <div class="row"><button id="fNext">السؤال التالي</button><button id="fBuzzClr">تصفير الجرس</button><button id="fClr">تصفير النقاط</button></div>
-      <div class="two"><input id="tA" value="${state.teamA}" /><input id="tB" value="${state.teamB}" /></div>
+      <div class="row"><button type="button" id="fNext">السؤال التالي</button><button type="button" id="fBuzzClr">تصفير الجرس</button><button type="button" id="fClr">تصفير النقاط</button></div>
+      <div class="two"><input id="tA" value="${escapeHtml(state.teamA)}" /><input id="tB" value="${escapeHtml(state.teamB)}" /></div>
       <div class="two">
-        <div class="item"><span>${state.teamA}: <b>${state.feudScoreA}</b></span><div class="row"><button data-t="A" data-d="10">+10</button><button data-t="A" data-d="-10">-10</button></div></div>
-        <div class="item"><span>${state.teamB}: <b>${state.feudScoreB}</b></span><div class="row"><button data-t="B" data-d="10">+10</button><button data-t="B" data-d="-10">-10</button></div></div>
+        <div class="item"><span>${escapeHtml(state.teamA)}: <b>${state.feudScoreA}</b></span><div class="row"><button type="button" data-t="A" data-d="10">+10</button><button type="button" data-t="A" data-d="-10">-10</button></div></div>
+        <div class="item"><span>${escapeHtml(state.teamB)}: <b>${state.feudScoreB}</b></span><div class="row"><button type="button" data-t="B" data-d="10">+10</button><button type="button" data-t="B" data-d="-10">-10</button></div></div>
       </div>
       <div class="box"><b>${q.q}</b></div>
-      <div class="list">${q.items.map(([ans,pts],i)=>`<button class="item f-ans" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?ans:'••••••'}</span><span>${state.feudRev.includes(i)?pts+' نقطة':'كشف'}</span></button>`).join('')}</div>
-      <div class="two"><button id="bA" style="padding:14px">🔔 ${state.teamA}</button><button id="bB" style="padding:14px">🔔 ${state.teamB}</button></div>
-      <div class="box">${state.buzz?`الأسرع: <b style="color:var(--gold)">${state.buzz}</b>`:'بانتظار الجرس...'}</div>`;
+      <div class="list">${q.items.map(([ans,pts],i)=>`<button type="button" class="item f-ans" data-i="${i}"><span>${i+1}. ${state.feudRev.includes(i)?ans:'••••••'}</span><span>${state.feudRev.includes(i)?pts+' نقطة':'كشف'}</span></button>`).join('')}</div>
+      <div class="two"><button type="button" id="bA" style="padding:14px">🔔 ${escapeHtml(state.teamA)}</button><button type="button" id="bB" style="padding:14px">🔔 ${escapeHtml(state.teamB)}</button></div>
+      <div class="box">${state.buzz?`الأسرع: <b style="color:var(--gold)">${escapeHtml(state.buzz)}</b>`:'بانتظار الجرس...'}</div>`;
+    bindGameHeaders(app);
     const syncT=()=>{ state.teamA=(document.getElementById('tA').value||'').trim()||'فريق أ'; state.teamB=(document.getElementById('tB').value||'').trim()||'فريق ب'; save(); render(); };
     document.getElementById('tA').onchange=syncT; document.getElementById('tB').onchange=syncT;
     app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(b.dataset.t==='A') state.feudScoreA+=d; else state.feudScoreB+=d; save(); render(); });
@@ -513,10 +556,11 @@
         <div class="muted">النقاط: ${state.headsScore}</div>
         <div class="big-name" style="color:var(--cyan)">${word}</div>
         <div class="row" style="justify-content:center;margin-top:12px">
-          <button class="btn-gold" id="hOk">صح (+1)</button>
-          <button id="hSkip">تخطي</button>
+          <button type="button" class="btn-gold" id="hOk">صح (+1)</button>
+          <button type="button" id="hSkip">تخطي</button>
         </div>
       </div>`;
+    bindGameHeaders(app);
     document.getElementById('hOk').onclick=()=>{ state.headsScore++; state.headsIdx++; save(); render(); };
     document.getElementById('hSkip').onclick=()=>{ state.headsIdx++; save(); render(); };
   }
@@ -532,19 +576,19 @@
               <span class="pill">المحدد: ${state.selectedCats.length} / 6</span>
             </div>
             <div class="row">
-              <button id="qaHome">الرئيسية</button>
-              <button id="qaRand">عشوائي (6)</button>
-              <button id="qaClear">مسح</button>
-              <button class="btn-gold" id="qaStart" ${state.selectedCats.length!==6?'disabled':''}>تطبيق على اللوحة</button>
-              <button id="qaBackBoard">رجوع للوحة</button>
+              <button type="button" id="qaHome">الرئيسية</button>
+              <button type="button" id="qaRand">عشوائي (6)</button>
+              <button type="button" id="qaClear">مسح</button>
+              <button type="button" class="btn-gold" id="qaStart" ${state.selectedCats.length!==6?'disabled':''}>تطبيق على اللوحة</button>
+              <button type="button" id="qaBackBoard">رجوع للوحة</button>
             </div>
           </div>
           <div class="two">
-            <input id="qaTeamA" value="${state.teamA}" placeholder="اسم الفريق الأول" />
-            <input id="qaTeamB" value="${state.teamB}" placeholder="اسم الفريق الثاني" />
+            <input id="qaTeamA" value="${escapeHtml(state.teamA)}" placeholder="اسم الفريق الأول" />
+            <input id="qaTeamB" value="${escapeHtml(state.teamB)}" placeholder="اسم الفريق الثاني" />
           </div>
           <div class="row" style="margin-top:10px">
-            <input id="qaSearch" value="${state.catSearch}" placeholder="ابحث عن قسم (مثال: فالكونز، مصارعة، بادل، تنس)..." />
+            <input id="qaSearch" value="${escapeHtml(state.catSearch)}" placeholder="ابحث عن قسم (مثال: فالكونز، مصارعة، بادل، تنس)..." />
           </div>
           ${GROUPS.map(g=>{
             const list = g.cats.filter(c=>!q || c.includes(q));
@@ -556,7 +600,7 @@
                   ${list.map(c=>{
                     const sel = state.selectedCats.includes(c);
                     return `
-                      <button class="cat-card ${sel?'selected':''}" data-cat="${c}">
+                      <button type="button" class="cat-card ${sel?'selected':''}" data-cat="${escapeHtml(c)}">
                         <div class="cat-thumb"><span class="cat-fallback">${iconForCat(c)}</span></div>
                         <div class="cat-name">${c}</div>
                       </button>`;
@@ -573,7 +617,17 @@
       document.getElementById('qaHome').onclick = () => setView('home');
       document.getElementById('qaTeamA').onchange = syncTeams;
       document.getElementById('qaTeamB').onchange = syncTeams;
-      document.getElementById('qaSearch').oninput = (e) => { state.catSearch = e.target.value; render(); };
+      const searchEl = document.getElementById('qaSearch');
+      searchEl.oninput = (e) => {
+        state.catSearch = e.target.value;
+        render();
+        const nextSearch = document.getElementById('qaSearch');
+        if (nextSearch) {
+          nextSearch.focus();
+          const len = nextSearch.value.length;
+          nextSearch.setSelectionRange(len, len);
+        }
+      };
       document.getElementById('qaRand').onclick = () => { state.selectedCats = ALL_CATS.map(x=>x.name).sort(()=>Math.random()-.5).slice(0,6); save(); render(); };
       document.getElementById('qaClear').onclick = () => { state.selectedCats = []; save(); render(); };
       app.querySelectorAll('.cat-card').forEach(b=>b.onclick=()=>{
@@ -593,33 +647,34 @@
       return;
     }
 
+    const cats = state.selectedCats.length === 6 ? state.selectedCats : ALL_CATS.slice(0,6).map(x=>x.name);
     const bm = document.getElementById('boardModal');
     app.innerHTML = `
       <div class="board-topbar">
-        <button id="bdHome">✕</button>
-        <div class="turn-pill">دور الفريق: ${state.boardTurn==='A'?state.teamA:state.teamB}</div>
+        <button type="button" id="bdHome">✕</button>
+        <div class="turn-pill">دور الفريق: ${escapeHtml(state.boardTurn==='A'?state.teamA:state.teamB)}</div>
         <div class="row">
-          <button id="bdChangeCats">القوائم</button>
-          <button id="bdReset">تصفير</button>
+          <button type="button" id="bdChangeCats">القوائم</button>
+          <button type="button" id="bdReset">تصفير</button>
         </div>
       </div>
       <div class="board-wrap">
         <div class="board-cols">
-          ${state.selectedCats.map((cat,pos)=>`
+          ${cats.map((cat,pos)=>`
             <div class="board-col">
               <div class="board-col-title">${cat}</div>
               <div class="board-col-body">
                 <div class="side-pts">
                   ${[200,400,600].map(pts=>{
                     const k = `${pos}_A_${pts}`, used = Boolean(state.boardUsed[k]);
-                    return `<button class="pt-btn ${used?'used':''}" data-pos="${pos}" data-side="A" data-pts="${pts}" ${used?'disabled':''}>${pts}</button>`;
+                    return `<button type="button" class="pt-btn ${used?'used':''}" data-pos="${pos}" data-side="A" data-pts="${pts}" ${used?'disabled':''}>${pts}</button>`;
                   }).join('')}
                 </div>
                 <div class="col-art"><span class="col-art-emoji">${iconForCat(cat)}</span></div>
                 <div class="side-pts">
                   ${[200,400,600].map(pts=>{
                     const k = `${pos}_B_${pts}`, used = Boolean(state.boardUsed[k]);
-                    return `<button class="pt-btn ${used?'used':''}" data-pos="${pos}" data-side="B" data-pts="${pts}" ${used?'disabled':''}>${pts}</button>`;
+                    return `<button type="button" class="pt-btn ${used?'used':''}" data-pos="${pos}" data-side="B" data-pts="${pts}" ${used?'disabled':''}>${pts}</button>`;
                   }).join('')}
                 </div>
               </div>
@@ -627,21 +682,21 @@
         </div>
         <div class="board-footer">
           <div class="score-box">
-            <b>${state.teamA}</b>
+            <b>${escapeHtml(state.teamA)}</b>
             <span class="pill">${state.boardScoreA}</span>
-            <button data-score="A" data-d="100">+100</button>
-            <button data-score="A" data-d="-100">-100</button>
-            <button class="${state.helps.A.hint?'btn-cyan':''}" data-help="A" data-k="hint" ${!state.helps.A.hint?'disabled':''}>تلميح</button>
-            <button class="${state.helps.A.swap?'btn-cyan':''}" data-help="A" data-k="swap" ${!state.helps.A.swap?'disabled':''}>تبديل</button>
+            <button type="button" data-score="A" data-d="100">+100</button>
+            <button type="button" data-score="A" data-d="-100">-100</button>
+            <button type="button" class="${state.helps.A.hint?'btn-cyan':''}" data-help="A" data-k="hint" ${!state.helps.A.hint?'disabled':''}>تلميح</button>
+            <button type="button" class="${state.helps.A.swap?'btn-cyan':''}" data-help="A" data-k="swap" ${!state.helps.A.swap?'disabled':''}>تبديل</button>
           </div>
-          <div class="row"><button id="toggleTurn">تبديل الدور</button></div>
+          <div class="row"><button type="button" id="toggleTurn">تبديل الدور</button></div>
           <div class="score-box">
-            <b>${state.teamB}</b>
+            <b>${escapeHtml(state.teamB)}</b>
             <span class="pill">${state.boardScoreB}</span>
-            <button data-score="B" data-d="100">+100</button>
-            <button data-score="B" data-d="-100">-100</button>
-            <button class="${state.helps.B.hint?'btn-cyan':''}" data-help="B" data-k="hint" ${!state.helps.B.hint?'disabled':''}>تلميح</button>
-            <button class="${state.helps.B.swap?'btn-cyan':''}" data-help="B" data-k="swap" ${!state.helps.B.swap?'disabled':''}>تبديل</button>
+            <button type="button" data-score="B" data-d="100">+100</button>
+            <button type="button" data-score="B" data-d="-100">-100</button>
+            <button type="button" class="${state.helps.B.hint?'btn-cyan':''}" data-help="B" data-k="hint" ${!state.helps.B.hint?'disabled':''}>تلميح</button>
+            <button type="button" class="${state.helps.B.swap?'btn-cyan':''}" data-help="B" data-k="swap" ${!state.helps.B.swap?'disabled':''}>تبديل</button>
           </div>
         </div>
       </div>`;
@@ -657,7 +712,7 @@
     app.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{ const t=b.dataset.help, k=b.dataset.k; state.helps[t][k]=false; save(); render(); });
 
     const openQ = (pos, side, pts, forceNew=false) => {
-      const cat = state.selectedCats[pos];
+      const cat = cats[pos];
       const item = getQuestionForCat(cat, pts, forceNew);
       activeTile = { key:`${pos}_${side}_${pts}`, pos, side, pts, cat, item };
       document.getElementById('bmTitle').textContent = `${pts} نقطة (${side==='A'?state.teamA:state.teamB})`;
@@ -676,7 +731,7 @@
       const t = activeTile.side;
       if (state.helps[t].hint) state.helps[t].hint = false;
       document.getElementById('bmHint').style.display = 'block';
-      save(); render();
+      save(); syncAccountUI();
     };
     document.getElementById('bmShow').onclick = () => { document.getElementById('bmA').style.display='block'; };
     document.getElementById('bmAward').onclick = () => {
@@ -696,6 +751,7 @@
   function render() {
     syncAccountUI();
     const app = document.getElementById('app');
+    if (!app) return;
     if (state.view==='home') return renderHome(app);
     if (state.view==='players') return renderPlayers(app);
     if (state.view==='spy') return renderSpy(app);
@@ -704,6 +760,7 @@
     if (state.view==='feud') return renderFeud(app);
     if (state.view==='qa') return renderQA(app);
     if (state.view==='headsup') return renderHeadsUp(app);
+    return renderHome(app);
   }
 
   document.getElementById('saveAccBtn').onclick = () => {
@@ -730,7 +787,7 @@
     try {
       await navigator.clipboard.writeText('hklx141@gmail.com');
       document.getElementById('copyFeedback').textContent = 'تم نسخ الإيميل!';
-    } catch(e) {
+    } catch (e) {
       document.getElementById('copyFeedback').textContent = 'انسخه يدوياً: hklx141@gmail.com';
     }
   };
