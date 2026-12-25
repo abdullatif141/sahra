@@ -91,7 +91,6 @@
     .cat-fallback { font-size:1.85rem; line-height:1; }
     .cat-name { padding:8px 6px; font-size:.84rem; font-weight:900; color:#fff; background:#111526; }
 
-    /* تحدي الاستراحة */
     .ist-stage {
       min-height:100dvh; display:flex; flex-direction:column; justify-content:space-between;
       padding:calc(env(safe-area-inset-top) + 10px) clamp(10px,2vw,24px) calc(env(safe-area-inset-bottom) + 12px);
@@ -259,8 +258,8 @@
   </div>
 
   <script>
-    const KEY = 'sahra_single_phone_v9';
-    const SESSION_KEY = 'sahra_session_logged_in_v9';
+    const KEY = 'sahra_single_phone_v10';
+    const SESSION_KEY = 'sahra_session_logged_in_v10';
     const CONTACT_EMAIL = 'hklx141@gmail.com';
     const DEFAULT_CATS = ['كرة القدم','تاريخ','جغرافيا','علوم','تقنية','السعودية'];
 
@@ -352,12 +351,8 @@
       { id:'intruder', bg:'#2dd4bf', icon:'🎭', name:'الدخيل', desc:'تلميح مختلف للدخيل وتصويت بتمرير الجوال.' },
       { id:'mafia', bg:'#c4b5fd', icon:'🕶️', name:'مافيا', desc:'توزيع أدوار وليل ونهار وتصويت على جوال واحد.' },
       { id:'feud', bg:'#fde68a', icon:'🔔', name:'فاميلي فيود', desc:'فريقان + جرس + تعديل نقاط +10/-10.' },
-      { id:'qa', bg:'#fca5a5', icon:'🏆', name:'تحدي الاستراحة', desc:'لوحة 200/400/600 + 10 أقسام جاهزة.' },
+      { id:'qa', bg:'#fca5a5', icon:'🏆', name:'تحدي الاستراحة', desc:'اختر 6 أقسام ثم العب على لوحة 200/400/600.' },
       { id:'headsup', bg:'#f5d0fe', icon:'📱', name:'جوالك على راسك', desc:'وصف وتخمين قبل انتهاء الجولة.' }
-    ];
-
-    const GROUPS = [
-      { id:'bank', title:'أقسام تحدي الاستراحة', icon:'🏆', cats:Object.keys(QUESTION_BANK) }
     ];
 
     const CAT_ICONS = {
@@ -416,7 +411,7 @@
         profiles:[ { name:'عبداللطيف', email:'' }, { name:'خالد', email:'' }, { name:'ناصر', email:'' }, { name:'فهد', email:'' } ],
         players:['عبداللطيف','خالد','ناصر','فهد'],
         teamA:'فريق النمور', teamB:'فريق الأسود',
-        qaStage:'board', selectedCats:[...DEFAULT_CATS], catSearch:'',
+        qaStage:'select', selectedCats:[...DEFAULT_CATS], catSearch:'',
         boardUsed:{}, boardTurn:'A', boardScoreA:0, boardScoreB:0, usedQs:{},
         spyIdx:0, spyOut:0, spyTurn:0, spyShown:false, spyReveal:false,
         inIdx:0, inOut:0, inTurn:0, inShown:false, inReveal:false,
@@ -435,7 +430,7 @@
         const sessionLogged = sessionStorage.getItem(SESSION_KEY) === '1';
         if (!raw) return base;
         const parsed = JSON.parse(raw);
-        const s = { ...base, ...(parsed && typeof parsed === 'object' ? parsed : {}), qaStage:'board', authError:'' };
+        const s = { ...base, ...(parsed && typeof parsed === 'object' ? parsed : {}), qaStage:'select', authError:'' };
         s.account = { ...base.account, ...(parsed?.account && typeof parsed.account === 'object' ? parsed.account : {}) };
         s.account.loggedIn = sessionLogged;
         s.view = sessionLogged ? 'home' : 'auth';
@@ -466,7 +461,7 @@
 
     function setView(v){
       state.view = v;
-      if (v === 'qa') { state.qaStage = 'board'; state.selectedCats = ensureSixCats(state.selectedCats); }
+      if (v === 'qa') { state.qaStage = 'select'; state.selectedCats = ensureSixCats(state.selectedCats); }
       document.body.classList.toggle('in-game', v !== 'home' && v !== 'auth');
       document.body.classList.toggle('full-board', v === 'qa');
       syncAuthBar(); save(); render();
@@ -498,18 +493,12 @@
       const bank = QUESTION_BANK[catName] || [];
       const bucketKey = `${catName}_${pts}`;
       if (!state.usedQs[bucketKey]) state.usedQs[bucketKey] = [];
-
       const exactMatches = bank.map((item, idx) => ({ item, idx })).filter(x => x.item.points === pts);
       const candidates = exactMatches.length ? exactMatches : bank.map((item, idx) => ({ item, idx }));
       let pool = candidates.filter(x => !state.usedQs[bucketKey].includes(x.idx));
-      if (!pool.length) {
-        state.usedQs[bucketKey] = [];
-        pool = candidates;
-      }
+      if (!pool.length) { state.usedQs[bucketKey] = []; pool = candidates; }
       const picked = pool[Math.floor(Math.random() * pool.length)];
-      if (forceNew || !state.usedQs[bucketKey].includes(picked.idx)) {
-        state.usedQs[bucketKey].push(picked.idx);
-      }
+      if (forceNew || !state.usedQs[bucketKey].includes(picked.idx)) state.usedQs[bucketKey].push(picked.idx);
       return { q: picked.item.q, a: picked.item.a, h: `${picked.item.h} • ${picked.item.points} نقطة` };
     }
 
@@ -588,8 +577,8 @@
         app.innerHTML = `
           <div class="qa-shell">
             <div class="qa-top">
-              <div class="row"><strong style="color:var(--gold);font-size:1.15rem">تحدي الاستراحة — الأقسام (10)</strong><span class="pill">المحدد: ${state.selectedCats.length} / 6</span></div>
-              <div class="row"><button type="button" id="qaRand">عشوائي (6)</button><button type="button" id="qaClear">مسح</button><button type="button" class="btn-gold" id="qaStart" ${state.selectedCats.length!==6?'disabled':''}>تطبيق على اللوحة</button><button type="button" id="qaBackBoard">رجوع للوحة</button></div>
+              <div class="row"><strong style="color:var(--gold);font-size:1.15rem">تحدي الاستراحة — اختر 6 أقسام</strong><span class="pill">المحدد: ${state.selectedCats.length} / 6</span></div>
+              <div class="row"><button type="button" id="qaRand">عشوائي (6)</button><button type="button" id="qaClear">مسح</button><button type="button" class="btn-gold" id="qaStart" ${state.selectedCats.length!==6?'disabled':''}>تطبيق على اللوحة</button><button type="button" id="qaBackHome">الرئيسية</button></div>
             </div>
             <div class="two"><input id="qaTeamA" value="${escapeHtml(state.teamA)}" placeholder="اسم الفريق الأول" /><input id="qaTeamB" value="${escapeHtml(state.teamB)}" placeholder="اسم الفريق الثاني" /></div>
             <div class="row" style="margin-top:10px"><input id="qaSearch" value="${escapeHtml(state.catSearch)}" placeholder="ابحث عن قسم..." /></div>
@@ -602,7 +591,7 @@
         document.getElementById('qaRand').onclick = () => { state.selectedCats=ALL_CATS.map(x=>x.name).sort(()=>Math.random()-.5).slice(0,6); save(); render(); };
         document.getElementById('qaClear').onclick = () => { state.selectedCats=[]; save(); render(); };
         app.querySelectorAll('.cat-card').forEach(b=>b.onclick=()=>{ const c=b.dataset.cat; if(state.selectedCats.includes(c))state.selectedCats=state.selectedCats.filter(x=>x!==c); else if(state.selectedCats.length<6)state.selectedCats.push(c); save(); render(); });
-        document.getElementById('qaBackBoard').onclick = () => { syncTeams(); state.selectedCats=ensureSixCats(state.selectedCats); state.qaStage='board'; save(); render(); };
+        document.getElementById('qaBackHome').onclick = () => { syncTeams(); setView('home'); };
         document.getElementById('qaStart').onclick = () => { syncTeams(); state.selectedCats=ensureSixCats(state.selectedCats); state.boardUsed={}; state.qaStage='board'; save(); render(); };
         return;
       }
