@@ -23,7 +23,7 @@
     body.full-board .wrap { max-width:100%; }
     body.full-board .hero,
     body.full-board .suggest-banner,
-    body.full-board #authBox,
+    body.full-board #authBar,
     body.full-board #app { border:none; border-radius:0; background:transparent; padding:0; margin:0; }
 
     .hero { text-align:center; margin-bottom:12px; }
@@ -46,7 +46,7 @@
     button:disabled { opacity:.45; cursor:not-allowed; }
     input {
       background:var(--panel2); color:var(--txt); border:1px solid var(--line);
-      border-radius:12px; padding:9px 12px; font-size:.92rem; width:100%;
+      border-radius:12px; padding:11px 12px; font-size:.95rem; width:100%;
     }
     .btn-gold { background:var(--gold); color:#111; border:none; font-weight:950; }
     .btn-cyan { background:rgba(45,226,230,.14); color:var(--cyan); border-color:var(--cyan); }
@@ -54,6 +54,11 @@
     .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.78rem; border:1px solid var(--line); background:var(--panel2); }
     .muted { color:var(--muted); font-size:.89rem; }
     .box { background:var(--panel2); border:1px dashed #3b466a; border-radius:16px; padding:14px; margin-top:12px; }
+
+    .auth-card { max-width:520px; margin:18px auto; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
+    .auth-field { display:grid; gap:6px; margin-top:10px; text-align:right; }
+    .auth-field label { font-size:.86rem; color:var(--muted); font-weight:800; }
 
     .grid-games { display:grid; grid-template-columns:repeat(auto-fill,minmax(205px,1fr)); gap:10px; margin-top:12px; }
     .game-card { text-align:right; border:none; border-radius:18px; padding:16px; color:#11131a; display:flex; flex-direction:column; gap:6px; font-weight:900; }
@@ -193,22 +198,18 @@
       <span>أفكار / ملاحظات — اضغط للتواصل أو نسخ الإيميل</span>
     </div>
 
-    <div class="panel" id="authBox" style="margin-bottom:12px">
+    <div class="panel" id="authBar" style="margin-bottom:12px;display:none">
       <div class="row" style="justify-content:space-between">
-        <strong style="color:var(--gold)">حسابات الجلسة (محلي)</strong>
-        <span class="pill" id="accPill">غير مسجل</span>
+        <div class="row">
+          <span class="pill" id="accPill">غير مسجل</span>
+          <button type="button" id="editAccBtn">تعديل الحساب / تسجيل</button>
+          <button type="button" id="playersNavBtn">سجل اللاعبين</button>
+        </div>
+        <div class="row">
+          <button type="button" id="homeNavBtn" style="display:none">الرئيسية</button>
+          <button type="button" id="logoutBtn">خروج</button>
+        </div>
       </div>
-      <div class="two">
-        <input id="accName" placeholder="اسمك" />
-        <input id="accEmail" type="email" placeholder="بريدك لحفظ ملفك" />
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button type="button" class="btn-gold" id="saveAccBtn">حفظ وتسجيل في الجلسة</button>
-        <button type="button" class="btn-cyan" id="guestAccBtn">دخول كضيف</button>
-        <button type="button" id="playersNavBtn">سجل اللاعبين</button>
-        <button type="button" id="homeNavBtn" style="display:none;margin-right:auto">الرئيسية</button>
-      </div>
-      <div id="accMsg" class="muted" style="margin-top:8px;color:var(--ok)"></div>
     </div>
 
     <div class="panel" id="app"></div>
@@ -257,7 +258,7 @@
   </div>
 
   <script>
-    const KEY = 'sahra_single_phone_v4';
+    const KEY = 'sahra_single_phone_v6';
     const CONTACT_EMAIL = 'hklx141@gmail.com';
     const DEFAULT_CATS = ['أعلام دول','منتجات','سيارات','فالكونز','مصارعة','ون بيس'];
 
@@ -324,7 +325,7 @@
       ],
       'أعلام دول':[
         { q:'دولة علمها يحتوي على ورقة قيقب حمراء؟', a:'كندا', h:'أمريكا الشمالية' },
-        { q:'دولة علمها أخضر وفيه نجمة وهلال مع شمس؟', a:'ليس في الخليج — مثلاً باكستان هلال ونجمة أبيض وأخضر', h:'جنوب آسيا' }
+        { q:'دولة علمها أخضر وفيه نجمة وهلال مع شمس؟', a:'باكستان (هلال ونجمة أبيض وأخضر)', h:'جنوب آسيا' }
       ],
       'منتجات':[
         { q:'مشروب غازي مشهور بلونه الأزرق والأحمر؟', a:'بيبسي', h:'منافس تقليدي للكولا' },
@@ -407,7 +408,8 @@
 
     function defaultState(){
       return {
-        view:'home',
+        view:'auth',
+        authTab:'login',
         account:{ name:'عبداللطيف', email:'', mode:'guest', loggedIn:false },
         profiles:[
           { name:'عبداللطيف', email:'' },
@@ -435,12 +437,13 @@
 
     function load(){
       try {
-        const raw = localStorage.getItem(KEY);
+        const raw = localStorage.getItem(KEY) || localStorage.getItem('sahra_single_phone_v5') || localStorage.getItem('sahra_single_phone_v4');
         const base = defaultState();
         if (!raw) return base;
         const parsed = JSON.parse(raw);
-        const s = { ...base, ...(parsed && typeof parsed === 'object' ? parsed : {}), view:'home', qaStage:'board' };
+        const s = { ...base, ...(parsed && typeof parsed === 'object' ? parsed : {}), qaStage:'board' };
         s.account = { ...base.account, ...(parsed?.account && typeof parsed.account === 'object' ? parsed.account : {}) };
+        s.view = s.account.loggedIn ? 'home' : 'auth';
         s.selectedCats = ensureSixCats(parsed?.selectedCats);
         s.players = Array.isArray(parsed?.players) && parsed.players.length >= 2
           ? parsed.players.map(n => String(n || '').trim()).filter(Boolean)
@@ -478,12 +481,45 @@
         state.qaStage = 'board';
         state.selectedCats = ensureSixCats(state.selectedCats);
       }
-      document.body.classList.toggle('in-game', v !== 'home');
+      document.body.classList.toggle('in-game', v !== 'home' && v !== 'auth');
       document.body.classList.toggle('full-board', v === 'qa');
-      document.getElementById('homeNavBtn').style.display = v === 'home' ? 'none' : '';
+      syncAuthBar();
       save();
       render();
     }
+
+    function syncAuthBar(){
+      const bar = document.getElementById('authBar');
+      if (!bar) return;
+      if (!state.account.loggedIn || state.view === 'auth') {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = '';
+      document.getElementById('accPill').textContent = state.account.mode === 'account'
+        ? `حساب: ${state.account.name}`
+        : `ضيف: ${state.account.name}`;
+      document.getElementById('homeNavBtn').style.display = state.view === 'home' ? 'none' : '';
+    }
+
+    function upsertProfile(name, email){
+      const cleanName = (name||'').trim() || 'لاعب';
+      const cleanEmail = (email||'').trim();
+      const idx = state.profiles.findIndex(p => p.name === cleanName || (cleanEmail && p.email === cleanEmail));
+      if (idx >= 0) state.profiles[idx] = { name:cleanName, email:cleanEmail || state.profiles[idx].email };
+      else state.profiles.push({ name:cleanName, email:cleanEmail });
+      if (!state.players.includes(cleanName)) state.players.push(cleanName);
+    }
+
+    document.getElementById('editAccBtn').onclick = () => setView('auth');
+    document.getElementById('playersNavBtn').onclick = () => setView('players');
+    document.getElementById('homeNavBtn').onclick = () => setView('home');
+    document.getElementById('logoutBtn').onclick = () => {
+      state.account.loggedIn = false;
+      save();
+      setView('auth');
+      showToast('تم تسجيل الخروج');
+    };
 
     function getQuestionForCat(catName, pts, forceNew=false){
       const bank = generateScopedQuestions(catName, 55);
@@ -507,47 +543,74 @@
       document.getElementById('copyFeedback').textContent = `تم نسخ ${CONTACT_EMAIL}`;
     };
 
-    function syncAccountUI(){
-      const nameEl = document.getElementById('accName');
-      const emailEl = document.getElementById('accEmail');
-      if (nameEl && document.activeElement !== nameEl) nameEl.value = state.account.name || '';
-      if (emailEl && document.activeElement !== emailEl) emailEl.value = state.account.email || '';
-      document.getElementById('accPill').textContent = state.account.loggedIn
-        ? (state.account.mode === 'account' ? `حساب: ${state.account.name}` : `ضيف: ${state.account.name}`)
-        : 'غير مسجل';
-    }
-
-    function upsertProfile(name, email){
-      const cleanName = (name||'').trim() || 'لاعب';
-      const cleanEmail = (email||'').trim();
-      const idx = state.profiles.findIndex(p => p.name === cleanName || (cleanEmail && p.email === cleanEmail));
-      if (idx >= 0) state.profiles[idx] = { name:cleanName, email:cleanEmail || state.profiles[idx].email };
-      else state.profiles.push({ name:cleanName, email:cleanEmail });
-      if (!state.players.includes(cleanName)) state.players.push(cleanName);
-    }
-
-    document.getElementById('saveAccBtn').onclick = () => {
-      const name = (document.getElementById('accName').value||'').trim()||'لاعب';
-      const email = (document.getElementById('accEmail').value||'').trim();
-      state.account = { name, email, mode:'account', loggedIn:true };
-      upsertProfile(name, email);
-      document.getElementById('accMsg').textContent = 'تم حفظ حسابك وإضافته لسجل اللاعبين المحلي.';
-      save(); syncAccountUI();
-    };
-    document.getElementById('guestAccBtn').onclick = () => {
-      const name = (document.getElementById('accName').value||'').trim()||'ضيف';
-      state.account = { name, email:'', mode:'guest', loggedIn:true };
-      upsertProfile(name, '');
-      document.getElementById('accMsg').textContent = 'تم الدخول كضيف.';
-      save(); syncAccountUI();
-    };
-    document.getElementById('homeNavBtn').onclick = () => setView('home');
-    document.getElementById('playersNavBtn').onclick = () => setView('players');
-
     function render(){
+      syncAuthBar();
       const app = document.getElementById('app');
-      const map = { home:renderHome, players:renderPlayers, qa:renderQA, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia, feud:renderFeud, headsup:renderHeadsUp };
-      (map[state.view] || renderHome)(app);
+      const map = { auth:renderAuth, home:renderHome, players:renderPlayers, qa:renderQA, spy:renderSpy, intruder:renderIntruder, mafia:renderMafia, feud:renderFeud, headsup:renderHeadsUp };
+      (map[state.view] || renderAuth)(app);
+    }
+
+    function renderAuth(app){
+      const isRegister = state.authTab === 'register';
+      app.innerHTML = `
+        <div class="auth-card">
+          <div class="row" style="justify-content:space-between">
+            <strong style="color:var(--gold);font-size:1.2rem">${isRegister ? 'تسجيل حساب جديد' : 'تسجيل الدخول للجلسة'}</strong>
+            <span class="pill">${state.profiles.length} ملف محفوظ</span>
+          </div>
+          <div class="auth-tabs">
+            <button type="button" id="tabLogin" class="${!isRegister?'active':''}">دخول</button>
+            <button type="button" id="tabRegister" class="${isRegister?'active':''}">إنشاء حساب</button>
+          </div>
+          <div class="auth-field">
+            <label for="authName">الاسم</label>
+            <input id="authName" value="${escapeHtml(state.account.name||'')}" placeholder="مثال: عبداللطيف" />
+          </div>
+          <div class="auth-field">
+            <label for="authEmail">البريد الإلكتروني ${isRegister?'(لحفظ الملف)':'(اختياري)'}</label>
+            <input id="authEmail" type="email" value="${escapeHtml(state.account.email||'')}" placeholder="name@example.com" />
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button type="button" class="btn-gold" id="authSubmit" style="flex:1">${isRegister ? 'حفظ والدخول' : 'دخول إلى سهرة'}</button>
+            <button type="button" class="btn-cyan" id="authGuest">دخول كضيف</button>
+          </div>
+          ${state.profiles.length ? `
+            <div class="box">
+              <div class="muted" style="margin-bottom:8px">دخول سريع من الحسابات المحفوظة:</div>
+              <div class="row">
+                ${state.profiles.map(p=>`<button type="button" class="quick-acc" data-name="${escapeHtml(p.name)}" data-email="${escapeHtml(p.email||'')}">${escapeHtml(p.name)}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      document.getElementById('tabLogin').onclick = () => { state.authTab='login'; save(); render(); };
+      document.getElementById('tabRegister').onclick = () => { state.authTab='register'; save(); render(); };
+      document.getElementById('authSubmit').onclick = () => {
+        const name = (document.getElementById('authName').value||'').trim() || 'لاعب';
+        const email = (document.getElementById('authEmail').value||'').trim();
+        state.account = { name, email, mode:'account', loggedIn:true };
+        upsertProfile(name, email);
+        save();
+        setView('home');
+        showToast(`أهلاً ${name}`);
+      };
+      document.getElementById('authGuest').onclick = () => {
+        const name = (document.getElementById('authName').value||'').trim() || 'ضيف';
+        state.account = { name, email:'', mode:'guest', loggedIn:true };
+        upsertProfile(name, '');
+        save();
+        setView('home');
+        showToast(`دخول كضيف: ${name}`);
+      };
+      app.querySelectorAll('.quick-acc').forEach(b=>b.onclick=()=>{
+        const name = b.dataset.name;
+        const email = b.dataset.email || '';
+        state.account = { name, email, mode:'account', loggedIn:true };
+        save();
+        setView('home');
+        showToast(`أهلاً ${name}`);
+      });
     }
 
     function renderHome(app){
@@ -736,7 +799,10 @@
 
       document.getElementById('bdHome').onclick = () => setView('home');
       document.getElementById('bdChangeCats').onclick = () => { state.qaStage='select'; save(); render(); };
-      document.getElementById('bdReset').onclick = () => { state.boardUsed={}; state.boardScoreA=0; state.boardScoreB=0; state.boardTurn='A'; state.helps={A:{hint:true,swap:true},B:{hint:true,swap:true}}; save(); render(); };
+      document.getElementById('bdReset').onclick = () => {
+        if (!confirm('تصفير اللوحة والنقاط؟')) return;
+        state.boardUsed={}; state.boardScoreA=0; state.boardScoreB=0; state.boardTurn='A'; state.helps={A:{hint:true,swap:true},B:{hint:true,swap:true}}; save(); render();
+      };
       document.getElementById('toggleTurn').onclick = () => { state.boardTurn = state.boardTurn==='A'?'B':'A'; save(); render(); };
       app.querySelectorAll('[data-score]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d; if(b.dataset.score==='A') state.boardScoreA+=d; else state.boardScoreB+=d; save(); render(); });
       app.querySelectorAll('[data-help]').forEach(b=>b.onclick=()=>{ const t=b.dataset.help, k=b.dataset.k; state.helps[t][k]=false; save(); render(); });
@@ -859,7 +925,6 @@
       document.getElementById('hSkip').onclick=()=>{ state.headsIdx++; save(); render(); };
     }
 
-    syncAccountUI();
     render();
   </script>
 </body>
